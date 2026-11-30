@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F1E9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="diary.webmanifest">
+<link rel="icon" href="diary.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="diary-180.png">
+<title>日記</title>
+<style>
+:root{--bg:#F3F0F5;--card:#fff;--ink:#2B2A27;--sub:#77727C;--line:#E2DCE6;--acc:#76619A;--on:#fff;--bad:#C94A4A;--soft:#E9E3F0;--star:#D49A1F}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17161A;--card:#221F25;--ink:#EDEAE4;--sub:#A39DA8;--line:#35313A;--acc:#B9A5DA;--on:#17161A;--bad:#F07070;--soft:#2E2836;--star:#E8BC5A}}
+:root[data-theme="dark"]{--bg:#17161A;--card:#221F25;--ink:#EDEAE4;--sub:#A39DA8;--line:#35313A;--acc:#B9A5DA;--on:#17161A;--bad:#F07070;--soft:#2E2836;--star:#E8BC5A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","PingFang TC",-apple-system,"Microsoft JhengHei",sans-serif}
+#app{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 90px}
+#app::after{content:"© 2026 mei0829 版權所有";display:block;text-align:center;font-size:11px;color:var(--sub);margin-top:28px;opacity:.8}
+h1{font-size:24px;margin:4px 0 0;font-weight:700}
+h2{font-size:14px;margin:18px 2px 8px;color:var(--sub);font-weight:500}
+a{color:var(--acc)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;min-width:0}
+textarea{min-height:160px;resize:vertical;line-height:1.6}
+.card{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line)}
+.sub{font-size:13px;color:var(--sub)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.go{background:var(--acc);color:var(--on);border:0;border-radius:12px;padding:10px 16px;font-weight:700}
+.bt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.bad{color:var(--bad)}
+#authwrap{max-width:420px;margin:0 auto;padding:40px 16px}#authwrap a{color:var(--acc)}
+.afl{display:block;margin-bottom:10px}.afl span{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.home{font-size:14px;text-decoration:none}
+#st{font-size:12px;color:var(--sub);margin:2px 0 12px}
+.more{border:1px solid var(--line);background:var(--card);border-radius:999px;width:38px;height:38px;font-size:18px;line-height:1;padding:0;color:var(--sub)}
+
+/* 快速新增 */
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:6px}
+.qk{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.qk:active{transform:scale(.97)}
+.qk i{font-style:normal;font-size:22px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--soft);flex:none}
+.qk b{display:block;font-weight:500}.qk small{display:block;font-size:12px;color:var(--sub)}
+.qk.done small{color:var(--acc)}
+
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;position:sticky;top:0;z-index:5;background:var(--bg)}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font-size:13px}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.empty{text-align:center;padding:28px 12px;color:var(--sub)}
+
+/* 紀錄列表 */
+.mh{font-size:13px;color:var(--sub);margin:16px 2px 6px;font-weight:700}
+.dy{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 12px;margin-bottom:10px}
+.dy.td{border-color:var(--acc)}
+.dy .dh{font-size:13px;color:var(--sub);display:flex;justify-content:space-between;padding:2px 0 2px}
+.dy.td .dh b{color:var(--acc)}
+.en{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 0}
+.dh+.en{border-top:0}
+.en .hd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;background:var(--soft);color:var(--acc);font-weight:500;white-space:nowrap}
+.tg{font-size:11.5px;border-radius:999px;padding:0 7px;line-height:1.7;border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+.st{color:var(--star)}
+.tx{white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.tx mark{background:var(--soft);color:inherit;border-radius:3px}
+.ago{background:linear-gradient(135deg,var(--soft),var(--card))}
+.ago .en{border-top-color:transparent}
+
+/* 視窗 */
+#sheet{position:fixed;inset:0;z-index:50;display:none}
+#sheet.on{display:block}
+#sheet .bk{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+#sheet .pn{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+#sheet h3{margin:0 0 12px;font-size:18px}
+#sheet .back{position:sticky;top:-16px;z-index:2;margin:-16px -16px 6px;padding:12px 16px 6px;background:var(--bg);display:flex;justify-content:space-between;align-items:center}
+#sheet .back button{border:0;background:none;color:var(--acc);font-size:16px;font-weight:500;padding:4px 0}
+.fl{display:block;margin-bottom:12px}.fl>span{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px}
+.pick button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.starb{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px}
+.starb.on{border-color:var(--star);color:var(--star);font-weight:700}
+.tyr{display:grid;grid-template-columns:56px 1fr auto;gap:6px;align-items:center;margin-bottom:6px}
+.tyr input{text-align:left}
+.tyr .em{text-align:center;padding:8px 4px}
+.tyt{grid-column:2/4;margin-top:-2px;margin-bottom:6px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px}.stat small{color:var(--sub);font-size:12px}
+
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:12px;padding:9px 14px;font-size:14px;display:none;align-items:center;gap:12px;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.2)}
+#toast.on{display:flex}
+#toast button{border:0;background:none;color:var(--acc);font-weight:700;padding:0;white-space:nowrap}
+</style>
+<link rel="stylesheet" href="look.css">
+<script src="look.js"></script>
+</head>
+<body>
+<div id="auth" data-title="日記" data-only="admin"></div>
+<div id="app"></div><div id="sheet"></div><div id="toast"></div>
+<input type="file" id="impf" accept="application/json,.json" style="display:none">
+<script type="module" src="auth.js"></script>
+<script type="text/plain" id="app-src">
+const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const nid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const arr=a=>Array.isArray(a)?a:[];
+const KEY='diary-v1',KT='diary-t';
+
+// ---------- 日期 ----------
+const z=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());
+const today=()=>ymd(new Date());
+const pd=s=>{const p=String(s||'').split('-').map(Number);return p.length===3&&p[0]?new Date(p[0],p[1]-1,p[2]):null};
+const isD=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&!!pd(s);
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const WK='日一二三四五六';
+const md=s=>{const d=pd(s);return d?(d.getMonth()+1)+'/'+d.getDate()+'（'+WK[d.getDay()]+'）':''};
+
+// ---------- 日記種類：可以在「⋯ 設定」改名字、圖示、提示、標籤，也能自己加 ----------
+const DEF=[
+ {id:'dream',n:'做夢',e:'🌙',ph:'夢到了什麼？在哪裡、有誰、醒來的感覺？',tags:['美夢','惡夢','清醒夢','重複的夢','怪夢']},
+ {id:'good',n:'好事',e:'✨',ph:'今天發生了什麼好事？大的小的都算，一行一件',tags:[]},
+ {id:'thanks',n:'感恩',e:'🙏',ph:'想謝謝誰、謝謝什麼？一行一件',tags:[]},
+ {id:'daily',n:'日記',e:'📝',ph:'今天過得怎麼樣？',tags:['開心','平靜','累','難過','生氣']}
+];
+const fixType=t=>({id:String(t.id||nid()),n:String(t.n||'日記').slice(0,12),e:String(t.e||'📝').slice(0,4),ph:String(t.ph||''),tags:arr(t.tags).map(x=>String(x).trim()).filter(Boolean)});
+const fixEntry=e=>({id:e.id||nid(),d:isD(e.d)?e.d:today(),ty:String(e.ty||'daily'),tx:String(e.tx||''),tags:arr(e.tags).map(String),star:!!e.star,c:+e.c||Date.now(),u:+e.u||Date.now()});
+function fix(o){
+ if(!o||!Array.isArray(o.es))throw new Error('bad');
+ const ts=arr(o.types).filter(t=>t&&t.id).map(fixType);
+ return {types:ts.length?ts:DEF.map(fixType),es:o.es.filter(e=>e&&String(e.tx||'').trim()).map(fixEntry)};
+}
+let S=null,T=0;
+try{S=fix(JSON.parse(localStorage.getItem(KEY)));T=+localStorage.getItem(KT)||0}catch(e){S=null}
+if(!S){S={types:DEF.map(fixType),es:[]};T=0}
+const OTHER={id:'',n:'其他',e:'📄',ph:'',tags:[]};
+const ty=id=>S.types.find(t=>t.id===id)||OTHER;
+let F='all',Q='';
+try{F=localStorage.getItem('diary-f')||'all'}catch(e){}
+
+// ---------- 儲存：先存手機，再存到自己的私人雲端（data/users/{uid}/diary，只有自己看得到）----------
+const CL={ref:null,col:null,tm:0,busy:false,again:false,dirty:false,pending:null,st:''};
+function status(t){CL.st=t;const s=$('st');if(s)s.textContent=stLine()}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KT,String(T))}catch(e){}}
+function commit(){T=Date.now();saveLocal();render();CL.dirty=true;status('同步中…');clearTimeout(CL.tm);CL.tm=setTimeout(cloudPush,700)}
+async function cloudPush(){
+ if(!CL.ref){status(CL.st.startsWith('⚠︎')?CL.st:'⚠︎ 沒有連到雲端，資料只存在這支手機');return}
+ if(CL.busy){CL.again=true;return}
+ CL.busy=true;CL.dirty=false;
+ try{await CL.ref.set({j:JSON.stringify(S),t:T});status('✓ 已同步')}
+ catch(e){CL.dirty=true;status('⚠︎ 還沒同步，變更先存在這支手機，連上網路會再試')}
+ CL.busy=false;
+ if(CL.again){CL.again=false;cloudPush()}
+}
+const busyUI=()=>$('sheet').classList.contains('on');
+function onCloud(d){
+ if(!d){if(!T)T=Date.now();CL.dirty=true;return cloudPush()}
+ const ct=+d.t||0;
+ if(ct>T){
+  if(CL.dirty||CL.busy)return;
+  if(busyUI()){CL.pending=d;return}  // 正在寫：關掉視窗後再更新
+  try{S=fix(JSON.parse(d.j))}catch(e){return}
+  T=ct;saveLocal();render();
+ }else if(ct<T&&!CL.busy){CL.dirty=true;return cloudPush()}
+ if(!CL.dirty)status('✓ 已同步');
+}
+function applyPending(){if(CL.pending&&!busyUI()){const d=CL.pending;CL.pending=null;onCloud(d)}}
+async function cloudInit(){
+ try{
+  const db=await claude.use('db'),us=await claude.use('user'),uid=us&&await us.id();
+  if(!db||!uid)return status('⚠︎ 沒有連到雲端（請重新登入），資料只存在這支手機');
+  CL.col=db.collection('data/users/'+uid);CL.ref=CL.col.doc('diary');
+  status('連線中…');
+  onCloud(await CL.ref.get());
+ }catch(e){status('⚠︎ 無法連線，先顯示這支手機上的資料')}
+}
+addEventListener('online',()=>{if(CL.dirty)cloudPush()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!CL.ref)return;CL.ref.get().then(onCloud).catch(()=>{});render()});
+
+// 每次變更都可以「復原」
+function op(fn,msg){const prev=JSON.stringify(S);fn();commit();if(msg)toast(msg,()=>{S=fix(JSON.parse(prev));commit();toast('已復原')})}
+let TT=0;
+function toast(msg,undo){
+ const t=$('toast');t.innerHTML=E(msg)+(undo?'<button>復原</button>':'');t.classList.add('on');
+ if(undo)t.querySelector('button').onclick=()=>{t.classList.remove('on');undo()};
+ clearTimeout(TT);TT=setTimeout(()=>t.classList.remove('on'),undo?5000:2200);
+}
+
+// ---------- 統計 ----------
+const days=()=>new Set(S.es.map(e=>e.d));
+function streak(){
+ const ds=days();let d=today(),n=0;
+ if(!ds.has(d))d=addD(d,-1);  // 今天還沒寫：從昨天開始算，不會斷掉
+ while(ds.has(d)){n++;d=addD(d,-1)}
+ return n;
+}
+function stLine(){const n=S.es.length,k=streak();return (n?n+' 篇':'還沒有紀錄')+(k>1?' · 連續 '+k+' 天':'')+(CL.st?' · '+CL.st:'')}
+const sortEs=xs=>xs.slice().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.c-a.c);
+
+// ---------- 畫面 ----------
+function hl(s){
+ const t=E(s);if(!Q)return t;
+ const q=E(Q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ return t.replace(new RegExp(q,'gi'),m=>'<mark>'+m+'</mark>');
+}
+function entryHTML(e,showDate){
+ const t=ty(e.ty);
+ return `<button class="en" data-e="${E(e.id)}"><div class="hd"><span class="tag">${E(t.e)} ${E(t.n)}</span>${showDate?`<span class="sub">${E(pd(e.d).getFullYear())}/${E(md(e.d))}</span>`:''}${e.tags.map(g=>`<span class="tg">${E(g)}</span>`).join('')}${e.star?'<span class="st">★</span>':''}</div><div class="tx">${hl(e.tx)}</div></button>`;
+}
+function render(){
+ if(busyUI())return;
+ const td=today(),tdEs=S.es.filter(e=>e.d===td);
+ const cnt=id=>S.es.filter(e=>e.ty===id).length;
+ let h=`<div class="top"><div><a class="home" href="./">‹ 首頁</a><h1>日記</h1></div><button class="more" id="set" aria-label="設定">⋯</button></div><div id="st">${E(stLine())}</div>`;
+ // 快速新增：今天寫了幾篇
+ h+=`<div class="quick">${S.types.map(t=>{const n=tdEs.filter(e=>e.ty===t.id).length;return `<button class="qk${n?' done':''}" data-new="${E(t.id)}"><i>${E(t.e)}</i><span><b>${E(t.n)}</b><small>${n?'今天寫了 '+n+' 篇':'寫一篇'}</small></span></button>`}).join('')}</div>`;
+ // 那年今天
+ const mmdd=td.slice(5),ago=sortEs(S.es.filter(e=>e.d.slice(5)===mmdd&&e.d<td));
+ if(ago.length&&!Q&&F==='all')h+=`<h2>🕰️ 那年今天</h2><div class="dy ago">${ago.map(e=>entryHTML(e,true)).join('')}</div>`;
+ // 篩選、搜尋
+ h+=`<h2>所有紀錄</h2><div class="chips"><button data-f="all" class="${F==='all'?'on':''}">全部 ${S.es.length}</button>${S.types.map(t=>`<button data-f="${E(t.id)}" class="${F===t.id?'on':''}">${E(t.e)} ${E(t.n)} ${cnt(t.id)}</button>`).join('')}<button data-f="star" class="${F==='star'?'on':''}">★ 收藏 ${S.es.filter(e=>e.star).length}</button></div>`;
+ h+=`<input id="q" type="search" placeholder="搜尋日記內容、標籤" value="${E(Q)}" style="margin-bottom:6px"><div id="ls"></div>`;
+ const app=$('app');
+ app.innerHTML=h;
+ app.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>edit(null,b.dataset.new));
+ app.querySelectorAll('.ago [data-e]').forEach(b=>b.onclick=()=>edit(b.dataset.e));
+ app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{F=b.dataset.f;try{localStorage.setItem('diary-f',F)}catch(e){}render()});
+ $('set').onclick=settings;
+ // 打中文時（還在選字）不要重畫，選好字再搜尋
+ const q=$('q'),go=()=>{Q=q.value.trim();list()};
+ q.oninput=e=>{if(!e.isComposing)go()};q.addEventListener('compositionend',go);
+ list();
+}
+function list(){
+ const td=today();
+ let xs=S.es,h='';
+ if(F==='star')xs=xs.filter(e=>e.star);else if(F!=='all')xs=xs.filter(e=>e.ty===F);
+ if(Q){const q=Q.toLowerCase();xs=xs.filter(e=>e.tx.toLowerCase().includes(q)||e.tags.some(g=>g.toLowerCase().includes(q))||ty(e.ty).n.includes(Q))}
+ xs=sortEs(xs);
+ if(!xs.length)h+=`<div class="empty">${S.es.length?'沒有符合的紀錄':'還沒有紀錄。<br>點上面的「做夢」「好事」「感恩」開始寫第一篇吧！'}</div>`;
+ let m='',d='',open=false;
+ for(const e of xs){
+  const mm=e.d.slice(0,7);
+  if(mm!==m){if(open){h+='</div>';open=false}m=mm;d='';h+=`<div class="mh">${+mm.slice(0,4)} 年 ${+mm.slice(5)} 月</div>`}
+  if(e.d!==d){if(open)h+='</div>';d=e.d;open=true;h+=`<div class="dy${d===td?' td':''}"><div class="dh"><b>${d===td?'今天・':''}${E(md(d))}</b></div>`}
+  h+=entryHTML(e,false);
+ }
+ if(open)h+='</div>';
+ const ls=$('ls');ls.innerHTML=h;
+ ls.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>edit(b.dataset.e));
+}
+
+// ---------- 彈出視窗 ----------
+function sheet(html,bind,right){
+ const s=$('sheet');
+ if(!s.classList.contains('on'))try{history.pushState({sheet:1},'',location.href)}catch(e){}
+ s.innerHTML=`<div class="bk"></div><div class="pn"><div class="back"><button data-x>‹ 返回</button>${right||''}</div>${html}</div>`;s.classList.add('on');
+ s.querySelector('.bk').onclick=closeSheet;
+ s.querySelectorAll('[data-x]').forEach(b=>b.onclick=closeSheet);
+ if(bind)bind(s.querySelector('.pn'));
+}
+function hideSheet(){const s=$('sheet');if(!s.classList.contains('on'))return;s.classList.remove('on');s.innerHTML='';applyPending();render()}
+function closeSheet(){if(history.state&&history.state.sheet)history.back();else hideSheet()}
+addEventListener('popstate',hideSheet);
+
+// ---------- 寫／改一篇 ----------
+function edit(id,newTy){
+ const old=id?S.es.find(e=>e.id===id):null;if(id&&!old)return;
+ const e=old?{...old,tags:old.tags.slice()}:{id:nid(),d:today(),ty:newTy||(S.types[0]||OTHER).id,tx:'',tags:[],star:false};
+ const draw=p=>{
+  const t=ty(e.ty),tags=[...new Set([...t.tags,...e.tags])];
+  p.querySelector('#tys').innerHTML=S.types.map(x=>`<button data-t="${E(x.id)}" class="${x.id===e.ty?'on':''}">${E(x.e)} ${E(x.n)}</button>`).join('');
+  p.querySelector('#tgw').hidden=!tags.length;
+  p.querySelector('#tgs').innerHTML=tags.map(g=>`<button data-g="${E(g)}" class="${e.tags.includes(g)?'on':''}">${E(g)}</button>`).join('');
+  p.querySelector('#tx').placeholder=t.ph||'寫點什麼…';
+  p.querySelector('#hd').textContent=(old?'':'新的')+t.e+' '+t.n;
+  p.querySelector('#sb').className='starb'+(e.star?' on':'');
+  p.querySelector('#sb').textContent=e.star?'★ 已收藏':'☆ 收藏';
+  p.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{e.ty=b.dataset.t;draw(p)});
+  p.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g;e.tags=e.tags.includes(g)?e.tags.filter(x=>x!==g):[...e.tags,g];draw(p)});
+ };
+ sheet(`<h3 id="hd"></h3>
+  <div class="fl"><span>種類</span><div class="pick" id="tys"></div></div>
+  <label class="fl"><span>日期</span><input type="date" id="d" value="${E(e.d)}"></label>
+  <label class="fl"><textarea id="tx">${E(e.tx)}</textarea></label>
+  <div class="fl" id="tgw"><span>標籤</span><div class="pick" id="tgs"></div></div>
+  <div class="row" style="justify-content:space-between;margin-top:4px"><button class="starb" id="sb"></button>${old?'<button class="bt bad" id="del">刪除</button>':''}</div>
+  <button class="go" id="ok" style="width:100%;margin-top:14px">儲存</button>`,p=>{
+  draw(p);
+  const tx=p.querySelector('#tx');
+  p.querySelector('#sb').onclick=()=>{e.star=!e.star;draw(p)};
+  p.querySelector('#ok').onclick=()=>{
+   e.tx=tx.value.replace(/\s+$/,'');e.d=isD(p.querySelector('#d').value)?p.querySelector('#d').value:e.d;
+   if(!e.tx.trim()){toast('還沒寫內容喔');tx.focus();return}
+   const n=fixEntry({...e,c:old?old.c:Date.now(),u:Date.now()});
+   closeSheet();
+   op(()=>{if(old)S.es[S.es.findIndex(x=>x.id===n.id)]=n;else S.es.push(n)},old?'已更新':'已儲存 '+ty(n.ty).e+' '+ty(n.ty).n);
+  };
+  const del=p.querySelector('#del');
+  if(del)del.onclick=()=>{if(!confirm('確定刪除這篇？'))return;closeSheet();op(()=>{S.es=S.es.filter(x=>x.id!==old.id)},'已刪除')};
+  if(!old)setTimeout(()=>tx.focus(),250);
+ });
+}
+
+// ---------- 設定：日記種類、統計、備份 ----------
+function settings(){
+ const ds=days(),y=String(new Date().getFullYear());
+ const tys=S.types.map(t=>({...t,tags:t.tags.slice()}));
+ const rows=()=>tys.map((t,i)=>`<div class="tyr"><input class="em" data-i="${i}" data-k="e" value="${E(t.e)}" aria-label="圖示"><input data-i="${i}" data-k="n" value="${E(t.n)}" placeholder="名稱"><button class="bt" data-rm="${i}" aria-label="刪除">✕</button>
+  <input class="tyt" data-i="${i}" data-k="ph" value="${E(t.ph)}" placeholder="寫的時候的提示">
+  <input class="tyt" data-i="${i}" data-k="tags" value="${E(t.tags.join('、'))}" placeholder="標籤（用頓號分開，例如：美夢、惡夢）"></div>`).join('');
+ sheet(`<h3>設定</h3>
+  <div class="stat"><div><b>${S.es.length}</b><small>篇日記</small></div><div><b>${ds.size}</b><small>天有寫</small></div><div><b>${streak()}</b><small>連續天數</small></div></div>
+  <div class="card"><div class="sub" style="margin-bottom:6px">今年（${y}）</div>${S.types.map(t=>`<div class="row" style="justify-content:space-between"><span>${E(t.e)} ${E(t.n)}</span><b>${S.es.filter(e=>e.ty===t.id&&e.d.startsWith(y)).length} 篇</b></div>`).join('')}</div>
+  <h2>日記種類</h2><div id="tyw">${rows()}</div>
+  <div class="row"><button class="bt" id="add">＋ 新增種類</button><button class="go" id="sv" style="margin-left:auto">儲存種類</button></div>
+  <h2>備份</h2>
+  <div class="row"><button class="bt" id="exp">下載備份檔</button><button class="bt" id="imp">從備份檔還原</button></div>
+  <p class="sub">日記只有自己看得到，存在自己的私人雲端，手機和電腦會同步。</p>`,p=>{
+  const bind=()=>{
+   p.querySelectorAll('#tyw input').forEach(x=>x.oninput=()=>{const t=tys[+x.dataset.i],k=x.dataset.k;t[k]=k==='tags'?x.value.split(/[、,，\s]+/).map(s=>s.trim()).filter(Boolean):x.value});
+   p.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{
+    const t=tys[+b.dataset.rm],n=S.es.filter(e=>e.ty===t.id).length;
+    if(tys.length<=1)return toast('至少要留一種');
+    if(n&&!confirm('「'+t.n+'」有 '+n+' 篇日記，刪掉種類後這些日記會變成「其他」，日記不會刪掉。確定？'))return;
+    tys.splice(+b.dataset.rm,1);p.querySelector('#tyw').innerHTML=rows();bind()});
+  };
+  bind();
+  p.querySelector('#add').onclick=()=>{tys.push({id:nid(),n:'',e:'💭',ph:'',tags:[]});p.querySelector('#tyw').innerHTML=rows();bind();const xs=p.querySelectorAll('#tyw input[data-k="n"]');xs[xs.length-1].focus()};
+  p.querySelector('#sv').onclick=()=>{
+   const ok=tys.filter(t=>String(t.n).trim()).map(t=>fixType({...t,n:t.n.trim(),e:String(t.e).trim()||'📝'}));
+   if(!ok.length)return toast('至少要留一種');
+   closeSheet();op(()=>{S.types=ok},'已儲存日記種類');
+  };
+  p.querySelector('#exp').onclick=()=>{
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+   a.download='日記備份-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  p.querySelector('#imp').onclick=()=>$('impf').click();
+ });
+}
+$('impf').onchange=async ev=>{
+ const f=ev.target.files[0];ev.target.value='';if(!f)return;
+ let o;try{o=fix(JSON.parse(await f.text()))}catch(e){return toast('這個檔案不是日記的備份檔')}
+ const have=new Set(S.es.map(e=>e.id)),add=o.es.filter(e=>!have.has(e.id));
+ const newTy=o.types.filter(t=>!S.types.some(x=>x.id===t.id));
+ if(!confirm('備份檔有 '+o.es.length+' 篇，其中 '+add.length+' 篇是這裡沒有的，要加進來嗎？（不會刪掉現在的日記）'))return;
+ closeSheet();op(()=>{S.es.push(...add);S.types.push(...newTy)},'加入了 '+add.length+' 篇');
+};
+
+render();
+cloudInit();
+</script>
+</body>
+</html>

@@ -71,6 +71,11 @@ footer{text-align:center;font-size:11px;color:var(--sub);margin-top:36px;opacity
   <div><b>旅遊行程</b><p>每天的行程、準備清單、跟記帳連動</p></div>
   <span class="tag">私人</span>
  </a>
+ <a class="tile k5" id="diary" href="diary.html" hidden>
+  <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h5.5M9.5 11.5h5.5"/><path d="M12 17.2l-.6-.5c-1.2-1-2-1.7-2-2.5a1.2 1.2 0 0 1 2.3-.5h.6a1.2 1.2 0 0 1 2.3.5c0 .8-.8 1.5-2 2.5z"/></svg></div>
+  <div><b>日記</b><p id="diaryp">做夢、好事、感恩紀錄</p></div>
+  <span class="tag">私人</span>
+ </a>
  <a class="tile k3" id="roster" href="https://mei0829.github.io/Uultra/" hidden>
   <div class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l2 2 4-4"/></svg></div>
   <div><b>新人名單</b><p>新人資訊、跟進、課表、組織</p></div>
@@ -106,7 +111,9 @@ footer{text-align:center;font-size:11px;color:var(--sub);margin-top:36px;opacity
 </main>
 <script>
 // 記帳只在管理員登入過的手機上顯示
-try{if(localStorage.getItem('mgl-role')==='admin'){document.getElementById('money').hidden=false;document.getElementById('cal').hidden=false;document.getElementById('roster').hidden=false;document.getElementById('bloom').hidden=false;document.getElementById('trip').hidden=false}}catch(e){}
+try{if(localStorage.getItem('mgl-role')==='admin'){document.getElementById('money').hidden=false;document.getElementById('cal').hidden=false;document.getElementById('roster').hidden=false;document.getElementById('bloom').hidden=false;document.getElementById('trip').hidden=false;document.getElementById('diary').hidden=false}}catch(e){}
+// 日記卡片：今天寫了幾篇（讀這支手機上的日記）
+try{const o=JSON.parse(localStorage.getItem('diary-v1')||'null');if(o&&Array.isArray(o.es)&&o.es.length){const d=new Date(),z=n=>String(n).padStart(2,'0'),t=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()),n=o.es.filter(e=>e&&e.d===t).length;document.getElementById('diaryp').textContent=n?'今天寫了 '+n+' 篇':'今天還沒寫・共 '+o.es.length+' 篇'}}catch(e){}
 // 創業頁只給管理員和被邀請的夥伴看到
 try{if(localStorage.getItem('mgl-role')==='admin'||localStorage.getItem('mgl-biz')==='1')document.getElementById('biz').hidden=false}catch(e){}
 // 每張卡片右上角的「複製連結」：貼到 Safari 打開，就能用「加入主畫面」
