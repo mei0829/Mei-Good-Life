@@ -857,7 +857,12 @@ function vCal(){
  ${ptot?`<div class="sub" style="margin:-4px 0 8px">之後還排了 <b class="num" style="color:var(--ink)">${M(ptot)}</b> 要花（格子裡淺色的數字）${bud?'・預算 '+M(bud)+'，還能花 '+M(Math.max(0,bud-tot-ptot)):''}</div>`:''}
  <div class="cal cal2">${[...WD].map((w,i)=>`<span class="${i===0?'su':i===6?'sa':''}">${w}</span>`).join('')}${'<i></i>'.repeat(d0.getDay())}`;
  for(let i=1;i<=n;i++){const d=m+'-'+String(i).padStart(2,'0'),wd=(d0.getDay()+i-1)%7,v=out[d],pv=plan[d];h+=`<button class="${d===t0?'td':''} ${d===cd?'on':''}" data-a="cd" data-i="${d}" aria-label="${mo+1}月${i}日"><span class="dn ${wd===0?'su':wd===6?'sa':''}">${i}</span>${ev[d]?'<em></em>':''}<small class="${v&&dayB&&v>dayB?'ov':''}">${v?num(v):''}</small>${pv?`<small class="pl">${num(pv)}</small>`:''}</button>`}
- h+=`</div><div class="sub" style="margin-top:6px">深色＝已經花的　淺色＝之後排好的支出${dayB?'　橘色＝超過每天預算 '+M(dayB):''}　小圓點＝那天有要繳／要入帳的</div></div><h2>${md(cd)} 週${WD[pd(cd).getDay()]}</h2><div class="card">`;
+ h+=`</div><div class="sub" style="margin-top:6px">深色＝已經花的　淺色＝之後排好的支出${dayB?'　橘色＝超過每天預算 '+M(dayB):''}　小圓點＝那天有要繳／要入帳的</div></div><h2>${md(cd)} 週${WD[pd(cd).getDay()]}</h2><div class="card">${(()=>{if(!dayB)return`<div class="sub" style="margin-bottom:6px">到「預算」設每月總預算，點日期就能看到那天的預算還剩多少。</div>`;
+  const dn=+cd.slice(8,10),fut=cd>t0,v=(fut?plan[cd]:out[cd])||0,left=dayB-v,cum=Object.keys(out).filter(d=>d<=cd).reduce((a,d)=>a+out[d],0)+Object.keys(plan).filter(d=>d<=cd).reduce((a,d)=>a+plan[d],0),cb=dayB*dn,cl=cb-cum;
+  return`<div style="background:var(--bg);border-radius:10px;padding:8px 10px;margin-bottom:8px"><div class="row"><span class="sp">這天的預算</span><b class="num">${M(dayB)}</b></div>
+  <div class="row"><span class="sp sub">${fut?'已經排好要花':'這天花了'}</span><span class="num">${M(v)}</span></div>
+  <div class="row"><span class="sp"><b>${left>=0?'這天還剩':'這天超過'}</b></span><b class="num ${left<0?'neg':''}" style="font-size:17px">${M(Math.abs(left))}</b></div>
+  <div class="row sub" style="margin-top:4px;border-top:1px dashed var(--line);padding-top:4px"><span class="sp">這個月 1 日到 ${dn} 日：預算 ${M(cb)}，${fut?'加上排好的共':'花了'} ${M(cum)}</span><span class="${cl<0?'neg':''}">${cl>=0?'還剩 '+M(cl):'超過 '+M(-cl)}</span></div></div>`})()}`;
  const es=ev[cd]||[],ts=S.tx.filter(t=>t.d===cd).sort((a,b)=>(b.ts||0)-(a.ts||0));
  es.forEach(e=>{h+=`<div class="li" data-a="tab" data-i="bills"><div class="ic">${e.inc?'入':'繳'}</div><div class="sp"><div>${E(e.name)}</div><div class="sub">${e.inc?'預計入帳':E(e.sub)}</div></div><div class="num ${e.inc?'in':''}">${e.inc?'+':''}${M(e.amt)}</div></div>`});
  ts.forEach(t=>{h+=txLine(t)});
