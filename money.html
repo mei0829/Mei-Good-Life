@@ -1553,7 +1553,7 @@ function sheetTx(o){
  ${x||o.cat==='薪資'?'':shopField(o)}
  ${o.type==='out'?lendField(o):''}
  ${x?'':`${inc?'':(()=>{const tp=subTop(8);return tp.length?`<div class="fl" style="margin-top:8px"><input value="${E(o.subq||'')}" data-m="sheet.o.subq" data-sq="1" placeholder="🔍 打字找細分，例：晚" autocomplete="off"><div class="chips" id="subres" style="margin-top:6px">${subRes(o)}</div></div>
- <div class="fl" style="margin-top:8px"><span class="sub">常用細分（點了會自動歸到大分類）</span><div class="chips" style="margin-top:4px">${tp.map(k=>{const[c,b]=k.split('|');return`<button class="chip ${o.cat===c&&o.sub===b?'on':''}" data-a="sub" data-i="${E(k)}">${E(b)}</button>`}).join('')}</div></div>`:''})()}
+ <div class="fl" style="margin-top:8px"><span class="sub">常用細分（點了會自動歸到大分類）</span><div class="chips" style="margin-top:4px">${tp.map(k=>{const[c,b]=k.split('|');return`<button class="chip ${o.cat===c&&o.sub===b?'on':''}" data-a="sub" data-i="${E(k)}">${E(b)}</button>`}).join('')}<button class="chip" data-a="subadd" style="border-style:dashed">＋ 新增細分</button></div></div>`:`<div class="fl" style="margin-top:8px"><span class="sub">細分（選填，例如餐飲裡的早餐、午餐）</span><div class="chips" style="margin-top:4px">${o.subq&&String(o.subq).trim()?subRes(o):'<button class="chip" data-a="subadd" style="border-style:dashed">＋ 新增細分</button>'}</div></div>`})()}
  <div class="fl" style="margin-top:8px"><span class="sub">分類</span><div class="chips" style="margin-top:4px">${cs.map(c=>`<button class="chip ${o.cat===c?'on':''}" data-a="cat" data-i="${E(c)}">${E(c)}</button>`).join('')}<button class="chip" data-a="catnew" style="border-style:dashed">＋ 新增分類</button></div></div>
  ${!inc&&o.cat&&subsOf(o.cat).length?`<div class="fl" style="margin-top:8px"><span class="sub">${E(o.cat)} 的細分（選填，再點一次取消）</span><div class="chips" style="margin-top:4px">${subsOf(o.cat).map(b=>`<button class="chip ${o.sub===b?'on':''}" data-a="sub" data-i="${E(o.cat+'|'+b)}">${E(b)}</button>`).join('')}</div></div>`:''}
  ${o.note&&o.cat&&o.catSet&&guess(o.note,o.type)!==o.cat?`<div class="sub" style="margin-top:6px"><a href="#" data-a="rule">以後說明有「${E(o.note.slice(0,12))}」都分到「${E(o.cat)}」</a></div>`:''}`}
@@ -2356,6 +2356,8 @@ const ACT={
  spi:()=>{U.spi=!U.spi;render()},
  az:()=>{U.az=!U.az;render()},
  shopall:()=>{U.shopAll=!U.shopAll;render()},
+ subadd:()=>{const o=U.sheet.o,v=prompt('新增細分的名稱（例：晚餐、樂譜）'+(o.catSet&&o.cat?'，會放在「'+o.cat+'」底下':''),'');if(v===null)return;const n=String(v).trim().replace(/[|,，、]/g,'');if(!n)return;
+  if(o.catSet&&o.cat&&S.cats.out.includes(o.cat)){o.subq=n;ACT.subnew(o.cat);return}o.subq=n;render();toast('選一下「'+n+'」屬於哪個大分類')},
  catnew:()=>{const o=U.sheet.o,k=o.type==='in'?'in':'out',v=prompt('新增'+(k==='in'?'收入':'支出')+'分類的名稱',String(o.note||'').trim().slice(0,8));if(v===null)return;const n=String(v).trim().replace(/[,，、]/g,'');if(!n)return;if(!S.cats[k].includes(n))S.cats[k].push(n);o.cat=n;o.catSet=1;save();render();toast('已新增分類「'+n+'」')},
  cat:i=>{const o=U.sheet.o;o.cat=i;o.catSet=1;if(o.sub&&!subsOf(i).includes(o.sub))o.sub='';render()},
  catedit:i=>{const[k,c]=i.split('|');U.sheet={k:'catx',o:{k,old:c,name:c,subs:k==='out'?subsOf(c).slice():[],nsub:'',to:S.cats[k].find(x=>x!==c&&/其他/.test(x))||S.cats[k].find(x=>x!==c)}};render()},
