@@ -128,6 +128,7 @@ body{touch-action:manipulation}
 .cal button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;padding:4px 0 3px;cursor:pointer;line-height:1.2;min-height:50px;position:relative}
 .cal button small{display:block;font-size:10px;color:var(--sub);min-height:12px;font-variant-numeric:tabular-nums}
 .cal button.td{border-color:var(--acc);border-width:2px}.cal button.on{background:var(--acc);color:var(--on)}.cal button.on small{color:var(--on)}
+.cal2 button{text-align:left;padding:3px 4px 4px;min-height:58px}.cal2 .dn{font-size:13px;display:block}.cal2 .su{color:var(--bad)}.cal2 .sa{color:var(--acc)}.cal2>span.su,.cal2>span.sa{font-weight:600}.cal2 button small{text-align:right;font-size:11px;white-space:nowrap;letter-spacing:-.2px;color:var(--ink);font-weight:600;min-height:0}.cal2 button small.pl{color:var(--sub);opacity:.6;font-weight:400}.cal2 button small.ov{color:#D9822B}.cal2 button.on .dn,.cal2 button.on small{color:var(--on)}
 .cal button em{position:absolute;top:4px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--acc)}.cal button.on em{background:var(--on)}
 .meter{height:8px;border-radius:4px;background:var(--bg);overflow:hidden;margin-top:4px}.meter i{display:block;height:100%;border-radius:4px}
 svg.ch{width:100%;height:auto;display:block;overflow:visible}svg.ch text{font-size:10px;fill:var(--sub);font-family:inherit}
@@ -844,13 +845,19 @@ function vCal(){
  S.bills.forEach(b=>occ(b,end).forEach(o=>{if(o.startsWith(m))addE(o,{name:b.name,amt:b.amt,inc:b.kind==='in',sub:b.kind==='save'?'存錢（轉到 '+((A(b.to)||{}).name||'')+'）':b.kind==='inv'?'定期投資扣款':isAuto(b)?'自動扣繳':'要繳'})}));
  S.accts.filter(isCard).forEach(c=>cardInfo(c).open.forEach(s=>{if(s.due.startsWith(m))addE(s.due,{name:c.name+' 卡費',amt:s.left,sub:'繳款截止'})}));
  if(!U.cd.startsWith(m))U.cd=t0.startsWith(m)?t0:m+'-01';
- const cd=U.cd,tot=Object.values(out).reduce((a,b)=>a+b,0);
+ // 之後的日子：已經排好的支出（固定收支、分期）用淺色字標在格子裡
+ const plan={};S.bills.forEach(b=>{if((b.kind||'out')==='out')occ(b,end).forEach(o=>{if(o.startsWith(m)&&o>t0&&!S.tx.some(t=>t.bill===b.id&&t.d===o))plan[o]=(plan[o]||0)+conv(+b.amt,bcur(b),'TWD')})});
+ Object.keys(out).forEach(d=>{if(d>t0){plan[d]=(plan[d]||0)+out[d];delete out[d]}});
+ const cd=U.cd,tot=Object.values(out).reduce((a,b)=>a+b,0),ptot=Object.values(plan).reduce((a,b)=>a+b,0),inc=S.tx.filter(t=>isInc(t)&&t.d.startsWith(m)&&t.d<=t0).reduce((a,t)=>a+t.amt,0);
+ const bud=+S.budget.total||0,dayB=bud?bud/n:0,num=v=>HIDE?'•':v>=1e5?Math.round(v/1e4)+'萬':v>=1e4?(Math.round(v/1e3)/10)+'萬':Math.round(v).toLocaleString('en-US');
  let h=`<div class="mh"><button class="go q" data-a="cmon" data-i="-1">‹</button><b>${y} 年 ${mo+1} 月</b><button class="go q" data-a="cmon" data-i="1">›</button></div>
  <div class="row" style="gap:8px;margin:-4px 0 8px"><button class="chip ${U.calDue?'on':''}" data-a="caldue">📋 要繳的錢 ${U.calDue?'▴':'▾'}</button><span class="sub sp" style="text-align:right">${+mo+1===12?1:mo+2} 月預估要繳 <b class="num" style="color:var(--ink)">${M(monthDue(addM(m+'-01',1).slice(0,7)).left)}</b></span></div>
  ${U.calDue?calDue(m):''}
- <div class="card"><div class="sub" style="margin-bottom:6px">這個月支出 <b class="num" style="color:var(--ink)">${M(tot)}</b>　・點有小圓點的日子＝那天要繳錢</div><div class="cal">${[...WD].map(w=>`<span>${w}</span>`).join('')}${'<i></i>'.repeat(d0.getDay())}`;
- for(let i=1;i<=n;i++){const d=m+'-'+String(i).padStart(2,'0');h+=`<button class="${d===t0?'td':''} ${d===cd?'on':''}" data-a="cd" data-i="${d}" aria-label="${mo+1}月${i}日">${i}${ev[d]?'<em></em>':''}<small>${out[d]?cpt(out[d]):''}</small></button>`}
- h+=`</div></div><h2>${md(cd)} 週${WD[pd(cd).getDay()]}</h2><div class="card">`;
+ <div class="card"><div class="tiles" style="margin:0 0 10px"><div><span class="sub">收入</span><b class="in">${M(inc)}</b></div><div><span class="sub">支出</span><b>${M(tot)}</b></div><div><span class="sub">結餘</span><b class="${inc-tot<0?'neg':''}">${M(inc-tot)}</b></div></div>
+ ${ptot?`<div class="sub" style="margin:-4px 0 8px">之後還排了 <b class="num" style="color:var(--ink)">${M(ptot)}</b> 要花（格子裡淺色的數字）${bud?'・預算 '+M(bud)+'，還能花 '+M(Math.max(0,bud-tot-ptot)):''}</div>`:''}
+ <div class="cal cal2">${[...WD].map((w,i)=>`<span class="${i===0?'su':i===6?'sa':''}">${w}</span>`).join('')}${'<i></i>'.repeat(d0.getDay())}`;
+ for(let i=1;i<=n;i++){const d=m+'-'+String(i).padStart(2,'0'),wd=(d0.getDay()+i-1)%7,v=out[d],pv=plan[d];h+=`<button class="${d===t0?'td':''} ${d===cd?'on':''}" data-a="cd" data-i="${d}" aria-label="${mo+1}月${i}日"><span class="dn ${wd===0?'su':wd===6?'sa':''}">${i}</span>${ev[d]?'<em></em>':''}<small class="${v&&dayB&&v>dayB?'ov':''}">${v?num(v):''}</small>${pv?`<small class="pl">${num(pv)}</small>`:''}</button>`}
+ h+=`</div><div class="sub" style="margin-top:6px">深色＝已經花的　淺色＝之後排好的支出${dayB?'　橘色＝超過每天預算 '+M(dayB):''}　小圓點＝那天有要繳／要入帳的</div></div><h2>${md(cd)} 週${WD[pd(cd).getDay()]}</h2><div class="card">`;
  const es=ev[cd]||[],ts=S.tx.filter(t=>t.d===cd).sort((a,b)=>(b.ts||0)-(a.ts||0));
  es.forEach(e=>{h+=`<div class="li" data-a="tab" data-i="bills"><div class="ic">${e.inc?'入':'繳'}</div><div class="sp"><div>${E(e.name)}</div><div class="sub">${e.inc?'預計入帳':E(e.sub)}</div></div><div class="num ${e.inc?'in':''}">${e.inc?'+':''}${M(e.amt)}</div></div>`});
  ts.forEach(t=>{h+=txLine(t)});
