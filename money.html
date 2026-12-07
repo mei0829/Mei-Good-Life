@@ -303,7 +303,15 @@ function monthCard(){let h='';
  h+=`<h2>這個月花在哪</h2><div class="card"><div class="row"><div class="sp"><div class="sub">到今天花了</div><div class="big">${M(tot)}</div></div><div style="text-align:right"><div class="sub">平均每天</div><b class="num">${M(tot/dd)}</b></div></div>
  ${last||tot?`<div class="msg" style="margin:6px 0 10px">${!last?'上個月同期沒有紀錄':Math.abs(df)<1?'跟上個月同期差不多':df<0?`👍 比上個月同期少花 <b>${M(-df)}</b>`:`⚠︎ 比上個月同期多花 <b class="neg">${M(df)}</b>`}</div>`:''}${ks.length?ks.map(k=>`<div style="margin:6px 0"><div class="row"><span class="sp">${E(k)}</span><span class="num">${M(by[k])}</span></div><div class="bar"><i style="width:${by[k]/mx*100}%"></i></div></div>`).join(''):'<div class="sub">這個月還沒有支出紀錄。</div>'}</div>`;
  return h}
-function vHome(){
+// 簡易模式：總覽只看預存和股票；其他功能和資料都還在，隨時切回完整模式
+function vSimple(){const hs=holdings(),on=hs.filter(h=>h.sh>1e-9),T=(h,k)=>conv(h[k],h.cur,'TWD'),sum=(xs,k)=>xs.reduce((a,h)=>a+T(h,k),0),val=sum(on,'val'),cost=sum(on,'cost'),un=sum(on,'unreal'),re=sum(hs,'real'),dv=sum(hs,'div');
+ return`<h1>我的錢</h1><div class="sub" style="margin:-8px 2px 10px">簡易模式：只看預存和股票・<a href="#" data-a="simple">切回完整模式</a></div>
+ <div class="card">${fundGauge()}<div class="row" style="gap:6px;margin-top:10px"><button class="go g sp" data-a="simpleadd">＋ 新增預存項目</button><button class="go g sp" data-a="recon">更新預存帳戶餘額</button></div></div>
+ <h2>股票</h2><div class="card" data-a="tab" data-i="stock" style="cursor:pointer"><div class="row"><div class="sp"><div class="sub">目前市值</div><div class="big">${M(val)}</div><div class="sub">投入成本 ${M(cost)}</div></div><span class="sub">看持股 ›</span></div>
+ <div class="tiles"><div><span class="sub">還沒賣的賺賠</span><b>${gain(un)}</b></div><div><span class="sub">已經賣掉賺賠</span><b>${gain(re)}</b></div><div><span class="sub">領到的股利</span><b class="num">${M(dv)}</b></div></div>
+ ${on.length?`<div style="margin-top:8px">${on.sort((a,b)=>T(b,'val')-T(a,'val')).slice(0,6).map(x=>`<div class="row" style="padding:3px 0;font-size:13px"><span class="sp"><b>${E(x.sym)}</b> ${E(x.name||'')}</span><span class="num">${M(T(x,'val'))}</span><span style="width:96px;text-align:right">${x.px!=null?gain(x.unreal,x.unreal/x.cost,x.cur):'<span class="sub">沒股價</span>'}</span></div>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">還沒有持股，到股票頁記第一筆買進。</div>'}</div>
+ <div class="row" style="gap:6px"><button class="go g sp" data-a="addtrade">＋ 記一筆股票交易</button>${on.length?'<button class="go g sp" data-a="pxnow">更新股價</button>':''}</div>`}
+function vHome(){if(S.simple)return vSimple();
  const F=forecast(U.h),keep=+S.keep||0,short=Math.max(0,keep-F.min),reserve=Math.max(0,F.liq-F.min)+keep;
  let h=`<h1>我的記帳</h1>${guideCard()}${tripCard()}${subCard()}${weekCard()}${ckCard()}${spendCard()}${budgetAlert()}
  ${assetCard(F.liq)}<div class="row" style="gap:8px;margin:-2px 0 10px"><button class="go g sp" data-a="tab" data-i="wallet">我的錢一覽</button><button class="go g sp" data-a="tab" data-i="ask">要不要買？</button></div>${monthCard()}${iouCard()}${saveCard()}
@@ -579,7 +587,7 @@ function vGuide(){
  <h2>看不懂的字</h2><div class="card sub" style="line-height:1.9"><b>結帳日</b>：信用卡每個月算總帳的那天，這天之前刷的錢算在這一期。<br><b>繳款日</b>：最晚要把卡費繳掉的那天。<br><b>未入帳／未出帳／已出帳／已繳清</b>：一筆刷卡的 4 個階段，每筆刷卡紀錄旁邊都會標出來。點總覽的信用卡可以看每一期帳單。<br><b>建議預留</b>：接下來這段時間，帳戶裡最少要留著不要動的錢。<br><b>安全水位</b>：你希望戶頭永遠至少有多少錢（例如緊急預備金）。<br><b>複利</b>：賺到的錢也會繼續幫你賺錢，時間越久越明顯。</div>
  ${S.guideOff?'<button class="go q" data-a="guideon">在總覽重新顯示教學卡片</button>':''}`;
 }
-function vMore(){return`<h1>更多</h1><div class="tilegrid">${MORE.map(([k,i,n,d])=>`<button class="tile" data-a="tab" data-i="${k}"><i>${i}</i><b>${n}</b><span>${d}</span></button>`).join('')}</div>`}
+function vMore(){return`<h1>更多</h1><div class="card row" style="align-items:center"><div class="sp"><b>簡易模式</b><div class="sub">只看預存和股票，底下只留總覽、股票、更多。資料不會刪，隨時可以切回來。</div></div><button class="go ${S.simple?'':'q'}" data-a="simple">${S.simple?'已開啟':'開啟'}</button></div><div class="tilegrid">${MORE.map(([k,i,n,d])=>`<button class="tile" data-a="tab" data-i="${k}"><i>${i}</i><b>${n}</b><span>${d}</span></button>`).join('')}</div>`}
 
 // ── 圖表小工具 ──
 const niceMax=v=>{if(!(v>0))return 1;const p=10**Math.floor(Math.log10(v));for(const m of[1,1.5,2,2.5,3,4,5,6,8,10])if(m*p>=v)return m*p};
@@ -739,6 +747,7 @@ const HELP=[
  ['idea','賺錢點子筆記',['idea'],`「更多 → <b>賺錢點子</b>」：想到、看到能賺錢的方法，在黃色便條打一句話按「記下」就好。<br>點進去可以補預估每月可賺、要先花多少、每週幾小時（會算時薪，跟正職比）、下一步、筆記。<br>進度：想法 → 研究中 → 進行中 → 有在賺；不做的改「先放著」。上面會顯示進行中的點子每月預估可以多賺多少。<br>不知道值不值得做？點進去按「<b>🔎 請 AI 幫我研究這個點子</b>」：AI 會上網查行情，告訴你大概能賺多少、要先花多少、每週要幾小時、怎麼開始、要注意什麼。看完按「<b>把結果填進下面</b>」，數字和下一步就會自動填好，再按「儲存」。`],
  ['check','對帳便條（每週看一次真實帳戶）',['check','home'],`「更多 → <b>對帳便條</b>」：像便條紙一樣列出所有帳戶。打開網銀 App，看過一個、數字對了就點一下打勾；點錯再點一下就取消。<br>數字不對就按「更新餘額」改成真的數字。<br>全部勾完會自動記下檢核時間，下面有檢核紀錄。超過 7 天沒對帳，總覽會出現黃色便條提醒。`],
  ['trip','旅遊、買東西要預存（單次目標）',['bills'],`想為一次旅遊、一個大東西先存錢：<br>1. 設定 → 帳戶 → 新增一個帳戶（例如「國泰 旅遊」，網銀子帳戶最好），勾「<b>📦 預存帳戶</b>」，這筆錢就不會被當成可以花的。<br>2. 固定收支 → 新增「<b>旅遊基金</b>」：從薪水帳戶轉到旅遊帳戶、每次存多少、<b>目標金額</b>、<b>存到哪天</b>（出發日）。<br>3. 進度條會顯示存了多少，還會算「還有幾次、每次要存多少」，不夠會提醒你。<br>4. 出發後在旅遊帳戶記花費，那時才算支出。玩完把這個固定項目刪掉就好。`],
+ ['simple','簡易模式（只看預存和股票）',['home','more'],`覺得記帳太麻煩、只想顧預存和股票：到「<b>更多</b>」最上面打開「<b>簡易模式</b>」。<br>總覽只剩<b>預存進度</b>（預存帳戶有多少、哪天要用多少）和<b>股票</b>（市值、賺賠、股利），底下只留總覽、股票、更多。<br>預存帳戶的錢有變，按「更新預存帳戶餘額」填網銀上的數字就好。<br>其他功能和以前的資料都還在，總覽上面按「切回完整模式」就回來。`],
  ['applepay','Apple Pay 自動記帳（iPhone 捷徑）',['set','tx'],`每刷一次 Apple Pay，iPhone 自動打開記帳，<b>金額、店家、哪張卡都填好</b>，你只要按儲存。設定一次就好（需要 iOS 17 以上）：<br>
 <b>1.</b> 到「更多 → 設定與風格 → Apple Pay 自動記帳」，按「<b>複製</b>」複製網址開頭。<br>
 <b>2.</b> 打開 iPhone 的「<b>捷徑</b>」App → 下面「<b>自動化</b>」→ 右上「<b>＋</b>」→ 選「<b>交易</b>」。<br>
@@ -1669,7 +1678,7 @@ function renderNow(){
  const y=window.scrollY,V={fund:vFund,retire:vRetire,trip:vTrip,week:vWeek,idea:vIdea,check:vCheck,book:vBook,iou:vIou,wallet:vWallet,ask:vAsk,perk:vPerk,plan:vPlan,card:vCard,home:vHome,tx:vTx,cal:vCal,bills:vBills,more:vMore,budget:vBudget,chart:vChart,stock:vStock,news:vNews,calc:vCalc,imp:vImp,set:vSet,guide:vGuide},sub=MORE.some(m=>m[0]===U.tab),ae=KF&&document.activeElement,am=ae&&ae.dataset&&ae.dataset.m,cp=am&&ae.selectionStart;KF=0;
  CI={};LM=null;normAcct();$('tip').style.display='none';$('eye').textContent='•••• 已隱藏・點兩下顯示';$('eye').classList.toggle('on',HIDE);$('eye').setAttribute('aria-label',HIDE?'顯示金額':'隱藏金額');
  $('app').innerHTML=`<div class="row" style="gap:10px;padding-right:44px;min-height:32px;margin-top:calc(16px + env(safe-area-inset-top,0px))">${U.tab==='trip'&&tripOf(U.trip)?'<button class="back" data-a="tripx">‹ 所有旅行</button>':sub?'<button class="back" data-a="tab" data-i="more">‹ 更多</button>':'<a class="back" href="./" style="text-decoration:none">‹ 首頁</a>'}<span class="sp"></span><b class="today">今天 ${todayLab()}</b></div>`+V[U.tab]();
- $('nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${U.tab===k||(k==='more'&&sub)||(k==='stock'&&STK.some(x=>x[0]===U.tab))?'on':''}" data-a="tab" data-i="${k}"><b>${i}</b>${n}</button>`).join('');
+ $('nav').innerHTML=(S.simple?TABS.filter(t=>['home','stock','more'].includes(t[0])):TABS).map(([k,i,n])=>`<button class="${U.tab===k||(k==='more'&&sub)||(k==='stock'&&STK.some(x=>x[0]===U.tab))?'on':''}" data-a="tab" data-i="${k}"><b>${i}</b>${n}</button>`).join('');
  const sh=U.sheet,SH={fund:sheetFund,cline:sheetCline,freset:sheetFReset,binfo:sheetBillInfo,envp:sheetEnv,catx:sheetCat,stk:sheetStk,tsp:sheetSp,trip:sheetTrip,idea:sheetIdea,broker:sheetBroker,pay:sheetPay,acctv:sheetAcctV,iou:sheetIou,iback:sheetIback,help:sheetHelp,cyc:sheetCyc,pcard:sheetPCard,pitem:sheetPItem,payee:sheetPayee,start:sheetStart,tx:sheetTx,bill:sheetBill,acct:sheetAcct,trade:sheetTrade,cap:sheetCap,cycfix:sheetCycFix,sellx:sheetSellX,recon:sheetRecon,hold:sheetHold};$('sheet').innerHTML=sh?`<div class="sheet" data-a="bg"><div>${SH[sh.k](sh.o)}</div></div>`:'';
  calmNotes();window.scrollTo(0,y);
  document.querySelectorAll('[data-entry]').forEach(el=>{const k=el.dataset.entry,P=S.perk||{},r=k==='sum'?P.sum&&P.sum.r:k==='idea'?(((U.sheet||{}).o||{}).ai||{}).r:(P.cache[pkKey(P.q,P.amt)]||{}).r,html=r&&r._entry;if(html){try{el.attachShadow({mode:'open'}).innerHTML=html}catch(e){}}});
@@ -2365,6 +2374,8 @@ const ACT={
   else{Object.assign(p,{name:nm0,amt:need,next:o.d,day:+o.d.slice(8,10),freq:+o.rep||0,note:(o.note||'').trim()});const fb=S.bills.find(x=>x.id===p.fb);if(fb)Object.assign(fb,{name:'預存・'+nm0,to:o.to,acct:o.from})}
   fundSync();U.sheet=null;save();render();toast('已更新')},
  fdel:()=>{const o=U.sheet.o,p=S.bills.find(x=>x.id===o.k);if(!p)return;if(!confirm(o.goal?'刪除這個存錢項目？（已經存的錢不會動）':'刪除這個預存？「'+p.name+'」本身也會一起刪掉（已經存的錢和紀錄不會動）'))return;S.bills=S.bills.filter(x=>x.id!==p.id&&x.id!==p.fb);U.sheet=null;U.fx='';save();render()},
+ simple:()=>{S.simple=!S.simple;save();U.tab=S.simple?'home':U.tab;render();window.scrollTo(0,0);toast(S.simple?'已切到簡易模式：只看預存和股票':'已切回完整模式')},
+ simpleadd:()=>openBill({name:'',kind:'save',amt:'',freq:1,next:today(),end:'',sym:'',acct:firstBank(),to:saveTo(firstBank()),cat:'',auto:false,note:'',goal:''}),
  netshow:()=>{U.netShow=!U.netShow;render()},
  spi:()=>{U.spi=!U.spi;render()},
  az:()=>{U.az=!U.az;render()},
