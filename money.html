@@ -528,6 +528,9 @@ function vSet(){
  const la=livingAuto();
  let h=`<h1>設定</h1><h2>風格</h2><div class="card">${skinPicker()}</div><h2>帳戶</h2><div class="jbox">${acctJump()}<div class="card">${acctList()}
  <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="go q" data-a="addacct">＋ 新增帳戶／信用卡</button><button class="go q" data-a="start">開始記帳（填今天的餘額）</button></div>${S.started?`<div class="sub" style="margin-top:6px">${md(S.started)} 開始記帳</div>`:''}</div></div>
+ <h2>Apple Pay 自動記帳</h2><div class="card"><div class="sub">用 iPhone「捷徑」設定一次：之後每刷一次 Apple Pay，就自動打開記帳、金額和店家都填好，按儲存就記好了。</div>
+ <div class="row" style="gap:6px;margin-top:8px"><code style="flex:1;font-size:11px;word-break:break-all;background:var(--bg);padding:6px 8px;border-radius:8px">${E(location.origin+location.pathname)}#ap?amt=</code>${copyBtn(location.origin+location.pathname+'#ap?amt=')}</div>
+ <button class="go q" style="margin-top:8px" data-a="helpat" data-i="applepay">看設定步驟</button>${Object.keys(S.apmap||{}).length?`<div class="sub" style="margin-top:6px">已經記住的卡：${Object.entries(S.apmap).map(([k,v])=>E(k)+' → '+E((A(v)||{}).name||'?')).join('、')}</div>`:''}</div>
  <h2>常用匯款帳號（房東、家人、繳費帳戶…）</h2><div class="card">${S.payees.length?S.payees.map(p=>`<div class="li" data-a="edpayee" data-i="${p.id}"><div class="ic">匯</div><div class="sp"><div>${E(p.name)}</div><div class="sub">${p.no?(p.code?'('+E(p.code)+') ':'')+copyTag(p.no,tail5(p.no)):'沒填帳號'}${p.bank?' · '+E(p.bank):''}${p.note?' · '+E(p.note):''}</div></div><span class="sub">›</span></div>`).join(''):'<div class="sub">還沒有。可以把要匯款的對象存起來，要轉帳時按「複製」就能貼到網銀。</div>'}
  <button class="go q" style="margin-top:8px" data-a="addpayee">＋ 新增匯款帳號</button></div>
  <h2>預留現金的估算</h2><div class="card"><div class="grid">
@@ -736,6 +739,16 @@ const HELP=[
  ['idea','賺錢點子筆記',['idea'],`「更多 → <b>賺錢點子</b>」：想到、看到能賺錢的方法，在黃色便條打一句話按「記下」就好。<br>點進去可以補預估每月可賺、要先花多少、每週幾小時（會算時薪，跟正職比）、下一步、筆記。<br>進度：想法 → 研究中 → 進行中 → 有在賺；不做的改「先放著」。上面會顯示進行中的點子每月預估可以多賺多少。<br>不知道值不值得做？點進去按「<b>🔎 請 AI 幫我研究這個點子</b>」：AI 會上網查行情，告訴你大概能賺多少、要先花多少、每週要幾小時、怎麼開始、要注意什麼。看完按「<b>把結果填進下面</b>」，數字和下一步就會自動填好，再按「儲存」。`],
  ['check','對帳便條（每週看一次真實帳戶）',['check','home'],`「更多 → <b>對帳便條</b>」：像便條紙一樣列出所有帳戶。打開網銀 App，看過一個、數字對了就點一下打勾；點錯再點一下就取消。<br>數字不對就按「更新餘額」改成真的數字。<br>全部勾完會自動記下檢核時間，下面有檢核紀錄。超過 7 天沒對帳，總覽會出現黃色便條提醒。`],
  ['trip','旅遊、買東西要預存（單次目標）',['bills'],`想為一次旅遊、一個大東西先存錢：<br>1. 設定 → 帳戶 → 新增一個帳戶（例如「國泰 旅遊」，網銀子帳戶最好），勾「<b>📦 預存帳戶</b>」，這筆錢就不會被當成可以花的。<br>2. 固定收支 → 新增「<b>旅遊基金</b>」：從薪水帳戶轉到旅遊帳戶、每次存多少、<b>目標金額</b>、<b>存到哪天</b>（出發日）。<br>3. 進度條會顯示存了多少，還會算「還有幾次、每次要存多少」，不夠會提醒你。<br>4. 出發後在旅遊帳戶記花費，那時才算支出。玩完把這個固定項目刪掉就好。`],
+ ['applepay','Apple Pay 自動記帳（iPhone 捷徑）',['set','tx'],`每刷一次 Apple Pay，iPhone 自動打開記帳，<b>金額、店家、哪張卡都填好</b>，你只要按儲存。設定一次就好（需要 iOS 17 以上）：<br>
+<b>1.</b> 到「更多 → 設定與風格 → Apple Pay 自動記帳」，按「<b>複製</b>」複製網址開頭。<br>
+<b>2.</b> 打開 iPhone 的「<b>捷徑</b>」App → 下面「<b>自動化</b>」→ 右上「<b>＋</b>」→ 選「<b>交易</b>」。<br>
+<b>3.</b> 「卡片」勾你要記帳的卡（可以全選）；「類別」全選；選「<b>立即執行</b>」→ 下一步 →「<b>新增空白自動化</b>」。<br>
+<b>4.</b> 加動作「<b>打開 URL</b>」，在網址欄<b>貼上</b>剛剛複製的網址，後面接著這樣輸入（藍色的是點鍵盤上方「捷徑輸入」選的變數）：<br>
+<code>…#ap?amt=</code><b>[金額]</b><code>&shop=</code><b>[商家]</b><code>&card=</code><b>[卡片或票卡]</b><br>
+（點「捷徑輸入」後再點一次變數，可以選它是「金額」「商家」或「卡片或票卡」。）<br>
+<b>5.</b> 按完成。之後刷 Apple Pay，上方會跳通知，點開就是填好的記帳畫面。<br>
+第一次刷某張卡時，如果網站沒認出是哪張卡，選一下帳戶再儲存，<b>下次就會記住</b>。店家會自動套用你的分類規則。<br>
+月底匯入信用卡帳單時，已經用 Apple Pay 記過的會自動配對，不會重複。`],
  ['cashback','信用卡點數折抵、現金回饋怎麼記？',['tx','card'],`帳單上「點數折抵」「現金回饋」這種，會讓卡費變少：<br>到那張卡的頁面按「<b>＋ 點數／回饋折抵</b>」（或記一筆<b>收入</b>，帳戶選那張信用卡，分類選「<b>刷卡回饋</b>」）。<br>金額填折抵了多少元，日期填帳單上折抵的那天（通常是結帳日），就會從那一期卡費扣掉。<br>回饋會算在收入裡的「刷卡回饋」，月底可以看這個月賺了多少回饋。<br>點數還沒拿去折抵之前不用記。`],
  ['inst','刷卡分期怎麼記？每期金額怎麼改？',['tx'],`記一筆刷卡時，金額填<b>總金額</b>，按「<b>＋ 這筆是分期付款</b>」，選幾期（3、6、12…），會自動拆成每個月一筆，第 1 期吸收除不盡的零頭。<br>每一期的<b>日期和金額都可以改</b>，跟銀行帳單不一樣就直接改那一期；按「重新平均分配」可以重算。<br>之後在記帳頁點任何一期，會打開整筆分期，可以一起改所有期；刪除會刪掉全部期。<br>每期會算進那個月的卡費和支出，所以每個月只算那一期的錢。<br>（在「固定收支」記的分期也可以：改金額會套用到之後每一期；單一期不一樣，就在記帳頁改那一筆。）`],
  ['vary','停車費、電費這種金額不固定的，怎麼記？',['bills'],`<b>不用每次停車都記。</b>停車費是政府代扣、每個月扣一次，這樣做：<br>1. 固定收支 → 停車費：金額填<b>大概的月平均</b>（例如 1,500），勾「<b>金額每次不一樣</b>」。<br>2. 這個平均金額會被算進「未來要準備多少錢」，網站會<b>自動幫你預留</b>，不用另外轉帳存。<br>3. 真的扣款後（看信用卡或銀行 App），按「<b>已扣款，填實際金額</b>」，輸入真的扣了多少和<b>扣款日</b>（預設是這期的日子，提早或延後扣的話改成真的那天），就記好了。<br>4. 從哪個帳戶扣就選哪個（例如中油卡），錢就從那裡算。<br>⚠︎ 如果你是<b>每次停車自己付</b>（繳費機、App），那就每次記一筆、<b>不要</b>加固定項目，避免重複；想控制就到「預算」幫停車費設上限。`],
@@ -2423,6 +2436,7 @@ const ACT={
    P.forEach((x,i)=>{const y=Object.assign({},t,{id:i===0?t.id:(old[i]&&old[i].id)||nid()+i,d:x.d,pd:i===0&&t.pd?t.pd:x.d,amt:x.amt+(i===0?fee:0),inst:{g,n:i+1,of:P.length,tot:tot+fee}});if(i){delete y.fee}S.tx.push(y)});
    S.lastAcct=o.acct;U.sheet=null;save();render();toast('已記下分期 '+P.length+' 期，共 '+M(tot));return}
   const k=S.tx.findIndex(x=>x.id===t.id);if(k>=0)S.tx[k]=t;else S.tx.push(t);
+  if(o.apCard&&isCard(A(o.acct))){S.apmap=S.apmap||{};S.apmap[o.apCard]=o.acct}
   S.lastAcct=o.acct;U.sheet=null;save();render();if(U.fromTrip&&U.fromTrip===o){U.fromTrip=0;setTimeout(()=>{if(history.length>1)history.back();else location.href='trip.html'},900)}const neg=[o.acct,o.to].map(A).find(a=>a&&!isCard(a)&&bal(a)<-0.5);
   toast(neg?neg.name+' 變成負的了，記得按「更新銀行餘額」填實際餘額':o.id?'已更新':'已記下 '+M(amt+fee))},
  deltx:()=>{const id=U.sheet.o.id;if(U.sheet.o.instG){if(!confirm('刪除這筆分期？（全部 '+U.sheet.o.inst.length+' 期都會刪掉）'))return;S.tx=S.tx.filter(x=>!(x.inst&&x.inst.g===U.sheet.o.instG));U.sheet=null;save();render();return}if(!confirm(S.iou.some(x=>x.tx===id)?'刪除這筆紀錄？（裡面的代墊也會一起刪）':'刪除這筆紀錄？'))return;S.tx=S.tx.filter(x=>x.id!==id);S.iou=S.iou.filter(x=>x.tx!==id);S.iou.forEach(x=>{if(x.back)x.back=x.back.filter(b=>b.tx!==id)});U.sheet=null;save();render()},
@@ -2498,6 +2512,7 @@ Object.assign(ACT,{
  pkgo:i=>perkGo(!!i),
  help:()=>{const h=HELP.find(x=>x[2].includes(U.tab))||HELP[0];U.sheet={k:'help',o:{open:h[0]}};render()},
  hpq:i=>{U.sheet.o.q='';U.sheet.o.open=i;render()},
+ helpat:i=>{U.sheet={k:'help',o:{q:'',open:i}};render()},
  hpk:i=>{const o=U.sheet.o;o.open=o.open===i?'':i;render()},
  cycedit:cl=>{const c=A(U.cardId)||S.accts.find(isCard),key=cycKey(c,cl);U.sheet={k:'cyc',o:{cid:c.id,key,close:cl,due:dueOf(c,cl),had:!!(c.ov||{})[key]}};render()},
  cycsave:()=>{const o=U.sheet.o,c=A(o.cid);if(!o.close||!o.due)return toast('兩個日期都要填');if(o.due<o.close)return toast('繳款日不能早於結帳日');
@@ -2723,6 +2738,16 @@ function syncPlan(P){
 }
 try{syncPlan(JSON.parse(localStorage.getItem('trip-v1')||'null'))}catch(e){}
 // 從旅遊行程按「💰 記帳」或「在記帳看明細」過來：#add={plan,d,amt,note,cat}、#trip={plan}
+// Apple Pay 的卡片名稱 → 網站裡的信用卡：先看以前記住的，再比對卡名、官方卡名、末四碼
+function apCard(n){n=String(n||'').trim();if(!n)return'';const mp=S.apmap||{};if(mp[n]&&A(mp[n]))return mp[n];const u=n.toUpperCase().replace(/\s/g,'');
+ const cs=S.accts.filter(isCard),hit=cs.find(a=>a.last4&&u.includes(String(a.last4)))||cs.find(a=>a.name&&u.includes(a.name.toUpperCase().replace(/\s/g,'')))||cs.find(a=>{const k=String(a.name||'').toUpperCase().replace(/\s|卡|信用/g,'');return k.length>=2&&u.includes(k)})||cs.find(a=>a.official&&u.includes(String(a.official).toUpperCase().replace(/\s/g,'').replace('卡','')));return hit?hit.id:''}
+// Apple Pay 捷徑：每刷一次，iPhone 自動打開 money.html#ap?amt=金額&shop=商家&card=卡片名稱，這裡幫忙填好
+function apHash(){const h=location.hash;if(!/^#ap\?/.test(h))return;const q={};h.slice(4).split('&').forEach(kv=>{const i=kv.indexOf('=');if(i<0)return;let v=kv.slice(i+1);try{v=decodeURIComponent(v.replace(/\+/g,' '))}catch(e){}q[kv.slice(0,i)]=v.trim()});
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ const amt=parseFloat(String(q.amt||'').replace(/[^\d.]/g,''))||'',shop=q.shop||'',card=q.card||'',c=apCard(card);
+ const t={type:'out',amt:amt?String(amt):'',acct:c||(isCard(A(S.lastAcct))?S.lastAcct:(S.accts.find(isCard)||S.accts[0]).id),to:'',cat:guess(shop,'out')||'',catSet:0,d:today(),note:shop,shop:shopFind(shop)||shop,shopSet:!!shop,src:'ap',apCard:card};
+ U.tab='tx';setTimeout(()=>{openTx(t);toast(c?'Apple Pay：'+(A(c)||{}).name+'，確認後按儲存':'Apple Pay：選一下是哪張卡，下次就會記得')},300)}
+apHash();window.addEventListener('hashchange',apHash);
 (()=>{const h=location.hash,m=h.match(/^#(add|trip)=(.*)$/);if(!m)return;
  let q;try{q=JSON.parse(decodeURIComponent(m[2]))}catch(e){return}
  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
