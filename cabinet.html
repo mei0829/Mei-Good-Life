@@ -58,15 +58,24 @@ textarea{min-height:64px;resize:vertical}
 #res .r{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:6px}
 #res .r span{color:var(--sub);font-size:13px;text-align:right}
 
-.board{display:grid;gap:8px;overflow-x:auto;padding-bottom:4px;align-items:start}
-.cab{min-width:0}
+.board{display:grid;gap:8px;overflow-x:auto;padding-bottom:4px;align-items:stretch}
+.cab{min-width:0;display:flex;flex-direction:column}
 .ch{display:block;width:100%;border:0;border-radius:14px;padding:10px 6px 9px;margin-bottom:8px;background:var(--h);text-align:center}
 .ch b{display:block;font-size:17px;line-height:1.3}
 .ch span{display:block;font-size:12px;color:var(--sub);min-height:18px}
-.cells{display:grid;gap:6px}
+.cells{display:grid;gap:6px;flex:1 1 auto}
+.cab.sizing .cells{outline:2px dashed var(--acc);outline-offset:4px;border-radius:12px}
+.cab.sizing [data-g]{position:relative}
+.gh{position:absolute;z-index:5;touch-action:none;-webkit-user-select:none;user-select:none}
+.gh.col{top:0;bottom:0;width:22px;cursor:col-resize}.gh.row{left:0;right:0;height:22px;cursor:row-resize}
+.gh::after{content:"";position:absolute;background:var(--acc);border-radius:3px;box-shadow:0 0 0 2px var(--bg)}
+.gh.col::after{left:9px;width:4px;top:4px;bottom:4px}.gh.row::after{top:9px;height:4px;left:4px;right:4px}
+#sizebar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:none;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--acc);border-radius:14px;padding:8px 10px 8px 14px;box-shadow:0 6px 20px rgba(0,0,0,.18);width:max-content;max-width:calc(100% - 24px);font-size:14px}
+#sizebar.on{display:flex}#sizebar span{flex:1}
+body:has(#sizebar.on) #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 .lay{display:grid;gap:6px;min-width:0}
 .lay .cl,.lay .it{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.lay .cell{padding:6px 3px 7px}.lay .it{padding:3px 5px}.lay .its{flex-direction:column;align-items:center}
-.cell{position:relative;min-height:74px;background:var(--c);border:1.5px solid var(--k);border-radius:12px;padding:6px 6px 7px;transition:background .12s,border-color .12s,opacity .12s}
+.cell{position:relative;min-height:36px;background:var(--c);border:1.5px solid var(--k);border-radius:12px;padding:6px 6px 7px;transition:background .12s,border-color .12s,opacity .12s}
 .cl{font-size:13px;font-weight:700;line-height:1.35;text-align:center;padding:1px 2px 4px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow-wrap:anywhere}
 .cl i{font-style:normal;font-weight:500;font-size:11px;color:var(--sub);margin-right:3px}
 .its{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
@@ -188,7 +197,18 @@ function units(n){return isLeaf(n)?1:n.d==='h'?n.k.reduce((a,x)=>a+units(x),0):M
 const leaves=n=>isLeaf(n)?[n.c]:n.k.flatMap(leaves);
 // 照畫面順序（由上到下、由左到右）重新編號，合併掉的格子會一起移除
 function tidy(c){const old=c.cells,cells=[];(function walk(n){if(isLeaf(n)){cells.push(old[n.c]||{l:'',it:[]});n.c=cells.length-1}else n.k.forEach(walk)})(c.layout);c.cells=cells}
-function toLayout(c){if(c.layout)return;let k=0;const row=()=>c.cols===1?{c:k++}:{d:'h',k:Array.from({length:c.cols},()=>({c:k++}))};c.layout=c.rows===1?row():{d:'v',k:Array.from({length:c.rows},row)}}
+function toLayout(c){
+ if(c.layout)return;let k=0;
+ // 一般櫃子調過的高度、寬度比例也一起帶過去
+ const row=()=>c.cols===1?{c:k++}:{d:'h',k:Array.from({length:c.cols},()=>({c:k++})),...(c.cz?{z:c.cz.slice()}:{})};
+ c.layout=c.rows===1?row():{d:'v',k:Array.from({length:c.rows},row),...(c.rz?{z:c.rz.slice()}:{})};
+ delete c.rz;delete c.cz;
+}
+// 格線位置：每一組存各部分的比例（數字越大越寬／越高）
+const okZ=(z,n)=>Array.isArray(z)&&z.length===n&&z.every(w=>typeof w==='number'&&w>0&&isFinite(w));
+function nodeAt(c,path){let n=c.layout;path.split('.').slice(1).forEach(i=>{n=n.k[+i]});return n}
+function cleanZ(n){if(isLeaf(n))return;if(n.z&&!okZ(n.z,n.k.length))delete n.z;n.k.forEach(cleanZ)}
+function clearZ(c){delete c.rz;delete c.cz;if(c.layout)(function w(n){if(!isLeaf(n)){delete n.z;n.k.forEach(w)}})(c.layout)}
 function findPath(n,i,path=[]){if(isLeaf(n))return n.c===i?[...path,n]:null;for(const x of n.k){const r=findPath(x,i,[...path,n]);if(r)return r}return null}
 function splitCell(c,i,r,q){
  toLayout(c);const path=findPath(c.layout,i),leaf=path[path.length-1];let first=true;
@@ -215,6 +235,8 @@ function fix(o){
   c.cells=Array.isArray(c.cells)?c.cells:[];
   if(c.layout&&!validLay(c.layout))delete c.layout;
   if(c.layout)tidy(c);else while(c.cells.length<c.rows*c.cols)c.cells.push({l:'',it:[]});
+  if(c.layout)cleanZ(c.layout);
+  if(c.layout||!okZ(c.rz,c.rows))delete c.rz;if(c.layout||!okZ(c.cz,c.cols))delete c.cz;
   c.cells.forEach(x=>{x.l=x.l||'';x.it=(Array.isArray(x.it)?x.it:[]).filter(t=>t&&t.n).map(t=>({id:t.id||nid(),n:String(t.n),note:t.note||'',...(okD(t.buy)?{buy:t.buy}:{}),...(okD(t.wty)?{wty:t.wty}:{})}))});
  });
  return o;
@@ -245,7 +267,7 @@ async function cloudPush(){
  CL.busy=false;
  if(CL.again){CL.again=false;cloudPush()}
 }
-const busyUI=()=>!!drag||$('sheet').classList.contains('on');
+const busyUI=()=>!!drag||!!sizing||$('sheet').classList.contains('on');
 function onCloud(d){
  if(!d){if(!T)T=Date.now();CL.dirty=true;return cloudPush()}  // 家庭空間還是空的：把手機上的放上去
  const ct=+d.t||0;
@@ -307,7 +329,7 @@ function shell(){
  <div id="st"></div>
  <div class="srch">${ICON_S}<input id="q" type="search" placeholder="找東西，例如：印章、樂譜" autocomplete="off"></div>
  ${tip?'<div class="tip" id="tip"><span>點一下格子可以新增東西。<b>按住東西</b>拖到別格就能換位置；按住格子的<b>名稱</b>拖到別格，兩格會整格交換。</span><button data-a="tipx" aria-label="關閉">×</button></div>':''}
- <div id="res"></div><div id="wbar"></div><div class="rooms" id="rooms"></div><div id="board"></div>`;
+ <div id="res"></div><div id="wbar"></div><div class="rooms" id="rooms"></div><div id="board"></div><div id="sizebar"></div>`;
  $('q').addEventListener('input',render);
 }
 function match(q){
@@ -334,11 +356,14 @@ function render(){
   if(multi)h+=`<h2>${E(r.name)}</h2>`;else h+='<div style="height:10px"></div>';
   if(!cs.length){h+=`<div class="empty">「${E(r.name)}」還沒有櫃子<br><br><button class="go" data-a="newcab">＋ 新增櫃子</button></div>`;return}
   h+=`<div class="board" style="grid-template-columns:${cs.map(c=>`minmax(${cabMin(c)}px,${cabFr(c)}fr)`).join(' ')}">`+cs.map(c=>
-   `<section class="cab c-${c.color}"><button class="ch" data-a="cab" data-id="${c.id}"><b>${E(c.name)}</b><span>${E(c.sub)}</span></button>
+   `<section class="cab c-${c.color}${SIZE===c.id?' sizing':''}" data-cab="${c.id}"><button class="ch" data-a="cab" data-id="${c.id}"><b>${E(c.name)}</b><span>${E(c.sub)}</span></button>
    ${cellsHTML(c,m)}</section>`).join('')+'</div>';
  });
  if(!h)h='<div class="empty">還沒有櫃子<br><br><button class="go" data-a="newcab">＋ 新增櫃子</button></div>';
+ const sl=[...document.querySelectorAll('.board')].map(b=>b.scrollLeft);
  $('board').innerHTML=h;
+ document.querySelectorAll('.board').forEach((b,i)=>{if(sl[i])b.scrollLeft=sl[i]});
+ placeHandles();
  status(CL.st||'連線中…');
 }
 function cellHTML(c,i,m){
@@ -347,14 +372,68 @@ function cellHTML(c,i,m){
 }
 function vunits(n){return isLeaf(n)?1:n.d==='v'?n.k.reduce((a,x)=>a+vunits(x),0):Math.max(...n.k.map(vunits))}
 // 用 grid 平均分配：同一排的格子一樣寬、上下對齊；高度照層數分配
-function layHTML(c,n,m){
+function layHTML(c,n,m,p='r'){
  if(isLeaf(n))return cellHTML(c,n.c,m);
- // 寬度把格子間的空隙也算進去：1 格寬 = 平均寬，2 格寬 = 2 個平均寬 + 1 個空隙
- const U=units(n),t=n.d==='h'?'grid-template-columns:'+n.k.map(x=>{const u=units(x);return `calc((100% - ${(U-1)*6}px) * ${u} / ${U} + ${(u-1)*6}px)`}).join(' '):'grid-template-rows:'+n.k.map(x=>`minmax(0,${vunits(x)}fr)`).join(' ');
- return `<div class="lay" style="${t}">${n.k.map(x=>layHTML(c,x,m)).join('')}</div>`;
+ // 寬度把格子間的空隙也算進去：1 格寬 = 平均寬，2 格寬 = 2 個平均寬 + 1 個空隙；拖過格線就照拖的比例
+ const U=units(n),t=n.d==='h'
+  ?'grid-template-columns:'+(n.z?n.z.map(w=>`minmax(0,${w}fr)`):n.k.map(x=>{const u=units(x);return `calc((100% - ${(U-1)*6}px) * ${u} / ${U} + ${(u-1)*6}px)`})).join(' ')
+  :'grid-template-rows:'+(n.z||n.k.map(vunits)).map(w=>w+'fr').join(' ');
+ return `<div class="lay" data-g="${c.id}|${p}" style="${t}">${n.k.map((x,i)=>layHTML(c,x,m,p+'.'+i)).join('')}</div>`;
 }
-function cellsHTML(c,m){return c.layout?`<div class="cells">${layHTML(c,c.layout,m)}</div>`:`<div class="cells" style="grid-template-columns:repeat(${c.cols},1fr)">${c.cells.map((x,i)=>cellHTML(c,i,m)).join('')}</div>`}
+// 同一排的櫃子一樣高（頂天立地）：最少要有原本的高度，再把多的空間照比例分給每一層
+const floorH=c=>{const n=c.layout?vunits(c.layout):c.rows;return n*74+(n-1)*6};
+function cellsHTML(c,m){
+ if(c.layout)return `<div class="cells" style="min-height:${floorH(c)}px;grid-template-rows:minmax(0,1fr)">${layHTML(c,c.layout,m)}</div>`;
+ const cols=(c.cz||Array(c.cols).fill(1)).map(w=>`minmax(0,${w}fr)`).join(' '),rows=(c.rz||Array(c.rows).fill(1)).map(w=>w+'fr').join(' ');
+ return `<div class="cells" data-g="${c.id}|grid" style="min-height:${floorH(c)}px;grid-template-columns:${cols};grid-template-rows:${rows}">${c.cells.map((x,i)=>cellHTML(c,i,m)).join('')}</div>`;
+}
 const cabMin=c=>c.layout?Math.max(100,units(c.layout)*58):c.cols*100,cabFr=c=>c.layout?Math.max(1,units(c.layout)/2):c.cols;
+
+// ---------- 調整格子大小：拖曳格子間的綠色線條 ----------
+let SIZE='',sizing=null;
+function placeHandles(){
+ const bar=$('sizebar'),sec=SIZE&&document.querySelector(`.cab[data-cab="${SIZE}"]`);
+ if(!sec){bar.classList.remove('on');return}
+ bar.innerHTML=`<span>拖曳<b>綠色線條</b>調整「${E(cab(SIZE).name)}」的格子大小</span><button class="bt" id="szeq">平均分配</button><button class="go" id="szok" style="padding:6px 14px">完成</button>`;
+ bar.classList.add('on');
+ bar.querySelector('#szok').onclick=()=>{SIZE='';render()};
+ bar.querySelector('#szeq').onclick=()=>op(()=>clearZ(cab(SIZE)),'已平均分配');
+ const c=cab(SIZE);
+ sec.querySelectorAll('[data-g]').forEach(g=>{
+  const p=g.dataset.g.split('|')[1],gr=g.getBoundingClientRect();
+  const add=(dir,i,pos)=>{const h=document.createElement('div');h.className='gh '+dir;h.dataset.i=i;h.style[dir==='col'?'left':'top']=(pos-(dir==='col'?gr.left:gr.top)-11)+'px';g.appendChild(h)};
+  const kids=sizeKids(c,p,g);
+  kids.row.forEach((el,i)=>{if(i)add('row',i-1,(kids.row[i-1].getBoundingClientRect().bottom+el.getBoundingClientRect().top)/2)});
+  kids.col.forEach((el,i)=>{if(i)add('col',i-1,(kids.col[i-1].getBoundingClientRect().right+el.getBoundingClientRect().left)/2)});
+ });
+}
+// 一組格子裡，上下排列（row）和左右排列（col）的各部分
+function sizeKids(c,p,g){
+ if(p==='grid'){const cells=[...g.querySelectorAll(':scope>.cell')];return{row:Array.from({length:c.rows},(_,r)=>cells[r*c.cols]),col:cells.slice(0,c.cols)}}
+ const kids=[...g.children].filter(x=>!x.classList.contains('gh'));
+ return nodeAt(c,p).d==='v'?{row:kids,col:[]}:{row:[],col:kids};
+}
+document.addEventListener('pointerdown',e=>{
+ const h=e.target.closest('.gh');if(!h)return;
+ e.preventDefault();e.stopPropagation();
+ const g=h.parentElement,[cid,p]=g.dataset.g.split('|'),c=cab(cid),i=+h.dataset.i,row=h.classList.contains('row');
+ const kids=sizeKids(c,p,g)[row?'row':'col'],sz=el=>{const r=el.getBoundingClientRect();return row?r.height:r.width};
+ const cur=p==='grid'?(row?c.rz||Array(c.rows).fill(1):c.cz||Array(c.cols).fill(1)):(n=>n.z||n.k.map(x=>row?vunits(x):units(x)))(nodeAt(c,p));
+ sizing={c,p,i,row,a:sz(kids[i]),b:sz(kids[i+1]),z:cur.slice(),start:row?e.clientY:e.clientX,prev:JSON.stringify(S),moved:false};
+},true);
+addEventListener('pointermove',e=>{
+ const s=sizing;if(!s)return;
+ const d=(s.row?e.clientY:e.clientX)-s.start,tot=s.a+s.b,a=Math.min(tot-36,Math.max(36,s.a+d)),W=s.z[s.i]+s.z[s.i+1],z=s.z.slice();
+ z[s.i]=+(W*a/tot).toFixed(3);z[s.i+1]=+(W-z[s.i]).toFixed(3);s.moved=true;
+ if(s.p==='grid')s.c[s.row?'rz':'cz']=z;else nodeAt(s.c,s.p).z=z;
+ render();
+});
+const endSizing=()=>{
+ const s=sizing;if(!s)return;sizing=null;noClick=Date.now();
+ if(!s.moved)return;
+ commit();toast('已調整格子大小',()=>{S=fix(JSON.parse(s.prev));commit();toast('已復原')});
+};
+addEventListener('pointerup',endSizing);addEventListener('pointercancel',endSizing);
 
 // ---------- 拖曳（電腦用滑鼠拖；手機要先按住一下再拖，才不會跟捲動打架）----------
 let press=null,drag=null,noClick=0;
@@ -519,7 +598,7 @@ function cabSheet(id){
   <label class="f"><span>放在哪個地點</span><select id="cr">${S.rooms.map(r=>`<option value="${r.id}"${r.id===room?' selected':''}>${E(r.name)}</option>`).join('')}</select></label>
   ${c&&c.layout?`<div class="f"><span>格子</span><div class="sub">這個櫃子是自訂形狀（共 ${c.cells.length} 格）。點任何一格，就能再切割或合併。</div></div>`:`<div class="f"><span>格子：幾層（直的）× 每層幾格（橫的）</span><div class="two"><input id="cy" type="number" inputmode="numeric" min="1" max="20" value="${c?c.rows:6}"><input id="cx" type="number" inputmode="numeric" min="1" max="6" value="${c?c.cols:1}"></div></div><div class="sub" style="margin:-6px 0 12px">格子大小不一樣？先建立，再點格子「切割」。</div>`}
   <div class="f"><span>顏色</span><div class="sw">${COLORS.map(k=>`<label class="c-${k}"><input type="radio" name="cc" value="${k}"${k===color?' checked':''}><span></span></label>`).join('')}</div></div>
-  ${c?`<div class="row" style="margin-bottom:4px"><button class="bt" id="cl">← 往左移</button><button class="bt" id="cr2">往右移 →</button><button class="bt bad" id="cclr" style="margin-left:auto">清空這個櫃子</button></div>`:''}
+  ${c?`<div class="row" style="margin-bottom:4px"><button class="bt" id="cl">← 往左移</button><button class="bt" id="cr2">往右移 →</button><button class="bt bad" id="cclr" style="margin-left:auto">清空這個櫃子</button></div><button class="bt" id="csz" style="display:block;width:100%;margin:4px 0 8px">調整格子大小（拖曳格線）</button>`:''}
   <div class="foot">${c?'<button class="bt bad" id="cdel">刪除櫃子</button>':'<span></span>'}<div class="row"><button class="bt" data-x>取消</button><button class="go" id="cok">${c?'儲存':'建立'}</button></div></div>`,p=>{
   const v=s=>p.querySelector(s).value;
   p.querySelector('#cok').onclick=()=>{
@@ -529,7 +608,7 @@ function cabSheet(id){
    if(c){
     const lost=c.cells.slice(n).reduce((a,x)=>a+x.it.length,0);
     if(lost)return alert('第 '+(n+1)+' 格之後還有 '+lost+' 樣東西，請先把它們移到別格，再減少格數。');
-    op(()=>{Object.assign(c,{name,sub:v('#cs').trim(),room:v('#cr'),rows,cols,color:col});c.cells.length=Math.min(c.cells.length,n);while(c.cells.length<n)c.cells.push({l:'',it:[]})});
+    op(()=>{Object.assign(c,{name,sub:v('#cs').trim(),room:v('#cr'),rows,cols,color:col});if(!okZ(c.rz,c.rows))delete c.rz;if(!okZ(c.cz,c.cols))delete c.cz;c.cells.length=Math.min(c.cells.length,n);while(c.cells.length<n)c.cells.push({l:'',it:[]})});
    }else{
     const r=v('#cr');op(()=>S.cabs.push({id:nid(),name,sub:v('#cs').trim(),room:r,rows,cols,color:col,cells:Array.from({length:n},()=>({l:'',it:[]}))}));
     if(ROOM!=='all'&&ROOM!==r)setRoom(r);
@@ -540,6 +619,10 @@ function cabSheet(id){
   const shift=dir=>{const sib=S.cabs.filter(x=>x.room===c.room),k=sib.indexOf(c),o=sib[k+dir];if(!o)return;
    op(()=>{const a=S.cabs.indexOf(c),b=S.cabs.indexOf(o);S.cabs[a]=o;S.cabs[b]=c})};
   p.querySelector('#cl').onclick=()=>shift(-1);p.querySelector('#cr2').onclick=()=>shift(1);
+  p.querySelector('#csz').onclick=()=>{
+   closeSheet();SIZE=c.id;render();
+   const sec=document.querySelector(`.cab[data-cab="${c.id}"]`);if(sec)sec.scrollIntoView({behavior:'smooth',block:'center',inline:'center'});
+  };
   p.querySelector('#cclr').onclick=()=>{
    const n=cabFill(c);if(!n.l&&!n.k)return alert('「'+c.name+'」已經是空的了。');
    if(!confirm('清空「'+c.name+'」？\n\n'+n.l+' 個格子名稱、'+n.k+' 樣東西（含保固）會清掉，櫃子和格子形狀留著。'))return;
