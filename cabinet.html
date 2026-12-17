@@ -84,6 +84,8 @@ body:has(#sizebar.on) #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 .c-sage{--h:var(--sage-h);--c:var(--sage-c);--k:var(--sage-k)}.c-blue{--h:var(--blue-h);--c:var(--blue-c);--k:var(--blue-k)}
 .c-sand{--h:var(--sand-h);--c:var(--sand-c);--k:var(--sand-k)}.c-rose{--h:var(--rose-h);--c:var(--rose-c);--k:var(--rose-k)}
 .c-lilac{--h:var(--lilac-h);--c:var(--lilac-c);--k:var(--lilac-k)}.c-gray{--h:var(--gray-h);--c:var(--gray-c);--k:var(--gray-k)}
+.cab.cab-l{box-shadow:-5px 0 0 -1px var(--acc);border-radius:14px}.cab.cab-r{box-shadow:5px 0 0 -1px var(--acc);border-radius:14px}
+.ch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .cell.over{border-color:var(--acc);border-style:dashed;background:var(--h)}
 .cell.dim{opacity:.35}
 .cell.hit{border-color:var(--acc)}
@@ -328,7 +330,7 @@ function shell(){
  $('app').innerHTML=`<div class="top"><div><a class="home" href="./">‹ 首頁</a><h1>我的櫃子</h1></div><div class="row"><button class="bt" data-a="newcab">＋ 櫃子</button><button class="bt" data-a="wty">保固</button><button class="bt" data-a="set" aria-label="設定">⋯</button></div></div>
  <div id="st"></div>
  <div class="srch">${ICON_S}<input id="q" type="search" placeholder="找東西，例如：印章、樂譜" autocomplete="off"></div>
- ${tip?'<div class="tip" id="tip"><span>點一下格子可以新增東西。<b>按住東西</b>拖到別格就能換位置；按住格子的<b>名稱</b>拖到別格，兩格會整格交換。</span><button data-a="tipx" aria-label="關閉">×</button></div>':''}
+ ${tip?'<div class="tip" id="tip"><span>點一下格子可以新增東西。<b>按住東西</b>拖到別格就能換位置；按住格子的<b>名稱</b>拖到別格，兩格會整格交換；按住<b>櫃子名稱</b>可以左右換位置。</span><button data-a="tipx" aria-label="關閉">×</button></div>':''}
  <div id="res"></div><div id="wbar"></div><div class="rooms" id="rooms"></div><div id="board"></div><div id="sizebar"></div>`;
  $('q').addEventListener('input',render);
 }
@@ -356,7 +358,7 @@ function render(){
   if(multi)h+=`<h2>${E(r.name)}</h2>`;else h+='<div style="height:10px"></div>';
   if(!cs.length){h+=`<div class="empty">「${E(r.name)}」還沒有櫃子<br><br><button class="go" data-a="newcab">＋ 新增櫃子</button></div>`;return}
   h+=`<div class="board" style="grid-template-columns:${cs.map(c=>`minmax(${cabMin(c)}px,${cabFr(c)}fr)`).join(' ')}">`+cs.map(c=>
-   `<section class="cab c-${c.color}${SIZE===c.id?' sizing':''}" data-cab="${c.id}"><button class="ch" data-a="cab" data-id="${c.id}"><b>${E(c.name)}</b><span>${E(c.sub)}</span></button>
+   `<section class="cab c-${c.color}${SIZE===c.id?' sizing':''}" data-cab="${c.id}"><button class="ch" data-a="cab" data-drag="cab" data-id="${c.id}"><b>${E(c.name)}</b><span>${E(c.sub)}</span></button>
    ${cellsHTML(c,m)}</section>`).join('')+'</div>';
  });
  if(!h)h='<div class="empty">還沒有櫃子<br><br><button class="go" data-a="newcab">＋ 新增櫃子</button></div>';
@@ -442,7 +444,7 @@ function begin(el,x,y){
  g.classList.add('ghost');g.classList.remove('hit');g.style.width=r.width+'px';
  const cabEl=el.closest('.cab');if(cabEl)g.classList.add(...[...cabEl.classList].filter(k=>k.startsWith('c-')));
  document.body.appendChild(g);
- drag={el,g,ox:x-r.left,oy:y-r.top,type:el.dataset.drag,from:el.closest('.cell').dataset.cell,over:null,before:null,ins:null,x,y};
+ drag={el,g,ox:x-r.left,oy:y-r.top,type:el.dataset.drag,from:el.dataset.drag==='cab'?el.dataset.id:el.closest('.cell').dataset.cell,over:null,before:null,ins:null,x,y};
  el.classList.add('lift');document.body.classList.add('dragging');
  if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}
  track(x,y);requestAnimationFrame(autoScroll);
@@ -450,7 +452,15 @@ function begin(el,x,y){
 function track(x,y){
  const d=drag;d.x=x;d.y=y;
  d.g.style.transform=`translate(${x-d.ox}px,${y-d.oy}px) scale(1.06)`;
- const t=document.elementFromPoint(x,y),cell=t&&t.closest('.cell');
+ const t=document.elementFromPoint(x,y);
+ // 拖櫃子：放在另一個櫃子的左半邊＝放它前面，右半邊＝放它後面
+ if(d.type==='cab'){
+  const sec=t&&t.closest('.cab'),tgt=sec&&sec.dataset.cab!==d.from?sec:null,side=tgt&&x>tgt.getBoundingClientRect().left+tgt.offsetWidth/2?'r':'l';
+  if(d.over&&(d.over!==tgt||d.side!==side))d.over.classList.remove('cab-l','cab-r');
+  if(tgt)tgt.classList.add('cab-'+side);
+  d.over=tgt;d.side=side;return;
+ }
+ const cell=t&&t.closest('.cell');
  if(d.over!==cell){if(d.over)d.over.classList.remove('over');if(cell)cell.classList.add('over');d.over=cell}
  const chip=d.type==='it'&&t&&t.closest('.it');
  const ins=chip&&chip!==d.el&&cell&&cell.contains(chip)?chip:null;
@@ -471,8 +481,17 @@ function autoScroll(){
 function finish(ok){
  const d=drag;drag=null;noClick=Date.now();
  d.g.remove();d.el.classList.remove('lift');document.body.classList.remove('dragging');
- if(d.over)d.over.classList.remove('over');if(d.ins)d.ins.classList.remove('ins');
+ if(d.over)d.over.classList.remove('over','cab-l','cab-r');if(d.ins)d.ins.classList.remove('ins');
  if(!ok||!d.over)return applyPending();
+ if(d.type==='cab'){
+  const A=cab(d.from),B=cab(d.over.dataset.cab),side=d.side;
+  op(()=>{
+   S.cabs.splice(S.cabs.indexOf(A),1);
+   S.cabs.splice(S.cabs.indexOf(B)+(side==='r'?1:0),0,A);
+   A.room=B.room;  // 拖到別的地點的櫃子旁邊，就搬到那個地點
+  },'已把「'+A.name+'」移到「'+B.name+'」'+(side==='r'?'右邊':'左邊'));
+  return;
+ }
  const [tc,ti]=d.over.dataset.cell.split(':'),[fc,fi]=d.from.split(':'),to=cab(tc);
  if(d.type==='it'){
   const id=d.el.dataset.it,same=tc===fc&&+ti===+fi;
