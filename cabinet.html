@@ -87,6 +87,7 @@ body:has(#sizebar.on) #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 .c-lilac{--h:var(--lilac-h);--c:var(--lilac-c);--k:var(--lilac-k)}.c-gray{--h:var(--gray-h);--c:var(--gray-c);--k:var(--gray-k)}
 .cab.cab-l{box-shadow:-5px 0 0 -1px var(--acc);border-radius:14px}.cab.cab-r{box-shadow:5px 0 0 -1px var(--acc);border-radius:14px}
 .ch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cell.sel{box-shadow:0 0 0 3px var(--acc);border-color:var(--acc)}
 .cell.over{border-color:var(--acc);border-style:dashed;background:var(--h)}
 .cell.dim{opacity:.35}
 .cell.hit{border-color:var(--acc)}
@@ -371,7 +372,7 @@ function render(){
 }
 function cellHTML(c,i,m){
  const x=c.cells[i],k=c.id+':'+i,cls=m?(m.cells.has(k)?' hit':' dim'):'';
- return `<div class="cell${cls}" data-cell="${k}"><div class="cl" data-drag="cell"><i>${i+1}</i>${E(x.l)}</div><div class="its">${x.it.map(t=>`<span class="it${m&&m.hits.has(t.id)?' hit':''}${wtyCls(t.wty)}" data-drag="it" data-it="${t.id}">${E(t.n)}</span>`).join('')}</div></div>`;
+ return `<div class="cell${cls}${SEL.has(k)?' sel':''}" data-cell="${k}"><div class="cl" data-drag="cell"><i>${i+1}</i>${E(x.l)}</div><div class="its">${x.it.map(t=>`<span class="it${m&&m.hits.has(t.id)?' hit':''}${wtyCls(t.wty)}" data-drag="it" data-it="${t.id}">${E(t.n)}</span>`).join('')}</div></div>`;
 }
 function vunits(n){return isLeaf(n)?1:n.d==='v'?n.k.reduce((a,x)=>a+vunits(x),0):Math.max(...n.k.map(vunits))}
 // 用 grid 平均分配：同一排的格子一樣寬、上下對齊；高度照層數分配
@@ -393,14 +394,19 @@ function cellsHTML(c,m){
 const cabMin=c=>c.layout?Math.max(100,units(c.layout)*58):c.cols*100,cabFr=c=>c.layout?Math.max(1,units(c.layout)/2):c.cols;
 
 // ---------- 調整格子大小：拖曳格子間的綠色線條 ----------
-let SIZE='',sizing=null;
+let SIZE='',sizing=null;const SEL=new Set();
 function placeHandles(){
  const bar=$('sizebar'),sec=SIZE&&document.querySelector(`.cab[data-cab="${SIZE}"]`);
  if(!sec){bar.classList.remove('on');return}
- bar.innerHTML=`<span>拖曳<b>綠色線條</b>調整「${E(cab(SIZE).name)}」的格子大小</span><button class="bt" id="szeq">平均分配</button><button class="go" id="szok" style="padding:6px 14px">完成</button>`;
+ const n=SEL.size;
+ bar.innerHTML=n<2?`<span>拖曳<b>綠色線條</b>，或<b>點格子</b>選幾格變一樣大${n?'（已選 1 格）':''}</span>${n?'<button class="bt" id="szcl">取消選取</button>':'<button class="bt" id="szeq">平均分配</button>'}<button class="go" id="szok" style="padding:6px 14px">完成</button>`
+  :`<span>已選 ${n} 格</span><button class="bt" id="szw">寬度一樣</button><button class="bt" id="szh">高度一樣</button><button class="bt" id="szcl" aria-label="取消選取">✕</button><button class="go" id="szok" style="padding:6px 14px">完成</button>`;
  bar.classList.add('on');
- bar.querySelector('#szok').onclick=()=>{SIZE='';render()};
- bar.querySelector('#szeq').onclick=()=>op(()=>clearZ(cab(SIZE)),'已平均分配');
+ bar.querySelector('#szok').onclick=()=>{SIZE='';SEL.clear();render()};
+ const bt=(id,f)=>{const x=bar.querySelector(id);if(x)x.onclick=f};
+ bt('#szcl',()=>{SEL.clear();render()});
+ bt('#szw',()=>sameSize('w'));bt('#szh',()=>sameSize('h'));
+ bt('#szeq',()=>op(()=>clearZ(cab(SIZE)),'已平均分配'));
  const c=cab(SIZE);
  sec.querySelectorAll('[data-g]').forEach(g=>{
   const p=g.dataset.g.split('|')[1],gr=g.getBoundingClientRect();
@@ -415,6 +421,38 @@ function sizeKids(c,p,g){
  if(p==='grid'){const cells=[...g.querySelectorAll(':scope>.cell')];return{row:Array.from({length:c.rows},(_,r)=>cells[r*c.cols]),col:cells.slice(0,c.cols)}}
  const kids=[...g.children].filter(x=>!x.classList.contains('gh'));
  return nodeAt(c,p).d==='v'?{row:kids,col:[]}:{row:[],col:kids};
+}
+// 讓選取的格子一樣寬（w）或一樣高（h）：目標是它們現在的平均大小，
+// 同一組裡沒選到的格子，照原本的比例分剩下的空間
+function sameSize(dim){
+ const c=cab(SIZE),row=dim==='h',groups=new Map();let skip=0;
+ SEL.forEach(k=>{
+  const el=document.querySelector(`.cell[data-cell="${k}"]`);if(!el)return;
+  const i=+k.split(':')[1];let ch=el,found=false;
+  // 往外找：第一個「左右排列」（量寬度）或「上下排列」（量高度）的那一組
+  while(ch.parentElement&&!ch.classList.contains('cab')){
+   const g=ch.parentElement;
+   if(g.dataset.g){
+    const p=g.dataset.g.split('|')[1];let idx=-1;
+    if(p==='grid')idx=row?Math.floor(i/c.cols):i%c.cols;
+    else if(nodeAt(c,p).d===(row?'v':'h'))idx=sizeKids(c,p,g)[row?'row':'col'].indexOf(ch);
+    if(idx>=0&&(p!=='grid'||(row?c.rows:c.cols)>1)){const key=p;if(!groups.has(key))groups.set(key,{p,g,idx:new Set()});groups.get(key).idx.add(idx);found=true;break}
+    if(p==='grid')break;
+   }
+   ch=g;
+  }
+  if(!found)skip++;
+ });
+ if(!groups.size)return alert(row?'這幾格沒辦法調高度（它們是同一層）。':'這幾格沒辦法調寬度（這個櫃子只有一欄）。');
+ const px=el=>{const r=el.getBoundingClientRect();return row?r.height:r.width};
+ const info=[...groups.values()].map(o=>({...o,sz:sizeKids(c,o.p,o.g)[row?'row':'col'].map(px)}));
+ const all=info.flatMap(o=>[...o.idx].map(j=>o.sz[j])),target=all.reduce((a,b)=>a+b,0)/all.length;
+ op(()=>info.forEach(o=>{
+  const sum=o.sz.reduce((a,b)=>a+b,0),k=o.idx.size,others=o.sz.length-k,oldO=o.sz.reduce((a,v,j)=>o.idx.has(j)?a:a+v,0);
+  const t=others?Math.max(36,Math.min(target,(sum-36*others)/k)):sum/k,rest=sum-t*k;
+  const z=o.sz.map((v,j)=>+(o.idx.has(j)?t:(oldO?v*rest/oldO:rest/others)).toFixed(2));
+  if(o.p==='grid')c[row?'rz':'cz']=z;else nodeAt(c,o.p).z=z;
+ }),(row?'已讓 ':'已讓 ')+SEL.size+' 格'+(row?'高度':'寬度')+'一樣'+(skip?'（有 '+skip+' 格沒辦法調）':''));
 }
 document.addEventListener('pointerdown',e=>{
  const h=e.target.closest('.gh');if(!h)return;
@@ -640,7 +678,7 @@ function cabSheet(id){
    op(()=>{const a=S.cabs.indexOf(c),b=S.cabs.indexOf(o);S.cabs[a]=o;S.cabs[b]=c})};
   p.querySelector('#cl').onclick=()=>shift(-1);p.querySelector('#cr2').onclick=()=>shift(1);
   p.querySelector('#csz').onclick=()=>{
-   closeSheet();SIZE=c.id;render();
+   closeSheet();SIZE=c.id;SEL.clear();render();
    const sec=document.querySelector(`.cab[data-cab="${c.id}"]`);if(sec)sec.scrollIntoView({behavior:'smooth',block:'center',inline:'center'});
   };
   p.querySelector('#cclr').onclick=()=>{
@@ -799,6 +837,8 @@ function onClick(e){
    el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');return;
   }
  }
+ const sc=SIZE&&e.target.closest(`.cab[data-cab="${SIZE}"] .cell`);
+ if(sc){const k=sc.dataset.cell;SEL.has(k)?SEL.delete(k):SEL.add(k);return render()}
  const it=e.target.closest('.it');if(it)return itemSheet(it.dataset.it);
  const cell=e.target.closest('.cell');
  if(cell){const [c,i]=cell.dataset.cell.split(':');cellSheet(c,+i)}
