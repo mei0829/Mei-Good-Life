@@ -45,6 +45,11 @@ a.tile:active{transform:scale(.97)}
 .cp.ok{color:var(--acc);border-color:var(--acc)}
 #toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13px;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;z-index:20}
 #toast.on{opacity:.92}
+.wz{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin-bottom:12px}
+.wz small{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.12em;color:var(--sub)}
+.wz .q{font-size:16.5px;line-height:1.7;letter-spacing:.04em;margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+.wz .a{margin-top:8px;font-size:13.5px;color:var(--acc);background:var(--soft);border-radius:12px;padding:7px 11px}
+.wz .a.ok{background:none;padding:0}
 footer{text-align:center;font-size:11px;color:var(--sub);margin-top:36px;opacity:.8}
 </style>
 <link rel="stylesheet" href="look.css">
@@ -55,6 +60,7 @@ footer{text-align:center;font-size:11px;color:var(--sub);margin-top:36px;opacity
 <div class="hd"><div><p class="hi" id="hi">今天</p>
 <h1>Mei Good Life</h1></div><button class="lk" onclick="MGL_LOOK.open()" aria-label="換風格"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.7-1.7H16a5 5 0 0 0 5-5C21 6.3 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.3" r="1"/><circle cx="14.5" cy="7.3" r="1"/></svg>風格</button></div>
 
+<a class="wz" id="wz" href="wisdom.html#today" hidden></a>
 <div class="grid">
  <a class="tile k1" id="money" href="money.html" hidden>
   <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2"/></svg></div>
@@ -74,6 +80,11 @@ footer{text-align:center;font-size:11px;color:var(--sub);margin-top:36px;opacity
  <a class="tile k5" id="diary" href="diary.html" hidden>
   <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h5.5M9.5 11.5h5.5"/><path d="M12 17.2l-.6-.5c-1.2-1-2-1.7-2-2.5a1.2 1.2 0 0 1 2.3-.5h.6a1.2 1.2 0 0 1 2.3.5c0 .8-.8 1.5-2 2.5z"/></svg></div>
   <div><b>日記</b><p id="diaryp">做夢、好事、感恩紀錄</p></div>
+  <span class="tag">私人</span>
+ </a>
+ <a class="tile k4" id="wisdom" href="wisdom.html" hidden>
+  <div class="ic"><svg viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.1v.1h5v-.1c0-.8.4-1.5 1.1-2.1A6 6 0 0 0 12 3z"/><path d="M12 15.5v-4.2M12 11.3c0-1.5 1-2.6 2.5-2.8-.1 1.6-1 2.7-2.5 2.8z"/></svg></div>
+  <div><b>生活智慧</b><p id="wisdomp">看到的道理、每天提醒自己</p></div>
   <span class="tag">私人</span>
  </a>
  <a class="tile k3" id="roster" href="https://mei0829.github.io/Uultra/" hidden>
@@ -109,11 +120,18 @@ footer{text-align:center;font-size:11px;color:var(--sub);margin-top:36px;opacity
 
 <footer>© 2026 mei0829 版權所有</footer>
 </main>
+<script src="wisdom-pick.js"></script>
 <script>
 // 記帳只在管理員登入過的手機上顯示
-try{if(localStorage.getItem('mgl-role')==='admin'){document.getElementById('money').hidden=false;document.getElementById('cal').hidden=false;document.getElementById('roster').hidden=false;document.getElementById('bloom').hidden=false;document.getElementById('trip').hidden=false;document.getElementById('diary').hidden=false}}catch(e){}
+try{if(localStorage.getItem('mgl-role')==='admin'){document.getElementById('money').hidden=false;document.getElementById('cal').hidden=false;document.getElementById('roster').hidden=false;document.getElementById('bloom').hidden=false;document.getElementById('trip').hidden=false;document.getElementById('diary').hidden=false;document.getElementById('wisdom').hidden=false}}catch(e){}
 // 日記卡片：今天寫了幾篇（讀這支手機上的日記）
 try{const o=JSON.parse(localStorage.getItem('diary-v1')||'null');if(o&&Array.isArray(o.es)&&o.es.length){const d=new Date(),z=n=>String(n).padStart(2,'0'),t=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()),n=o.es.filter(e=>e&&e.d===t).length;document.getElementById('diaryp').textContent=n?'今天寫了 '+n+' 篇':'今天還沒寫・共 '+o.es.length+' 篇'}}catch(e){}
+// 生活智慧：首頁上方顯示「今天的一則」（讀這支手機上的收藏，跟生活智慧頁挑的同一則）
+try{const o=JSON.parse(localStorage.getItem('wisdom-v1')||'null');if(localStorage.getItem('mgl-role')==='admin'&&o&&Array.isArray(o.es)&&o.es.length&&window.wisdomPick){
+ const d=new Date(),z=n=>String(n).padStart(2,'0'),t=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()),e=wisdomPick(o.es,t);
+ if(e){const E=x=>String(x||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),did=Array.isArray(e.dn)&&e.dn.includes(t),w=document.getElementById('wz');
+  w.innerHTML='<small><span>今天的一則</span><span>'+E(e.cat)+'</span></small><div class="q">'+E(e.tx)+'</div>'+(did?'<div class="a ok">✓ 今天做到了</div>':e.act?'<div class="a">→ 今天可以做：'+E(e.act)+'</div>':'');
+  w.hidden=false;document.getElementById('wisdomp').textContent='共 '+o.es.length+' 則'+(did?'・今天做到了':'')}}}catch(e){}
 // 創業頁只給管理員和被邀請的夥伴看到
 try{if(localStorage.getItem('mgl-role')==='admin'||localStorage.getItem('mgl-biz')==='1')document.getElementById('biz').hidden=false}catch(e){}
 // 每張卡片右上角的「複製連結」：貼到 Safari 打開，就能用「加入主畫面」

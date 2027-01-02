@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F1E9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="生活智慧">
+<link rel="manifest" href="wisdom.webmanifest">
+<link rel="icon" href="wisdom.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="wisdom-180.png">
+<title>生活智慧</title>
+<style>
+:root{--bg:#F5F1E9;--card:#FFFCF7;--ink:#3A3631;--sub:#857E73;--line:#E6DFD3;--acc:#455C4A;--on:#FFFCF7;--bad:#C94A4A;--soft:#E4E8DF;--star:#C08A1E}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "PingFang TC",-apple-system,"Microsoft JhengHei",sans-serif}
+#app{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 90px}
+#app::after{content:"© 2026 mei0829 版權所有";display:block;text-align:center;font-size:11px;color:var(--sub);margin-top:28px;opacity:.8}
+h1{font-size:24px;margin:4px 0 0}
+h2{font-size:14px;margin:22px 2px 8px;color:var(--sub)}
+a{color:var(--acc)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;width:100%;min-width:0}
+textarea{min-height:110px;resize:vertical;line-height:1.7}
+.sub{font-size:13px;color:var(--sub)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.go{background:var(--acc);color:var(--on);border:0;border-radius:12px;padding:10px 16px;font-weight:700}
+.bt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.bad{color:var(--bad)}
+#authwrap{max-width:420px;margin:0 auto;padding:40px 16px}#authwrap a{color:var(--acc)}
+.afl{display:block;margin-bottom:10px}.afl span{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+.card{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line)}
+
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.home{font-size:14px;text-decoration:none}
+#st{font-size:12px;color:var(--sub);margin:2px 0 14px}
+.more{border:1px solid var(--line);background:var(--card);border-radius:999px;width:38px;height:38px;font-size:18px;line-height:1;padding:0;color:var(--sub)}
+
+/* 今天的一則 */
+.today{position:relative;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 18px 14px;margin-bottom:12px}
+.today .lb{font-size:12px;letter-spacing:.12em;color:var(--sub);display:flex;justify-content:space-between;align-items:center}
+.today .q{font-size:19px;line-height:1.75;letter-spacing:.04em;margin:10px 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.today .q::before{content:"「";color:var(--acc)}.today .q::after{content:"」";color:var(--acc)}
+.today .src{font-size:13px;color:var(--sub);text-align:right}
+.act{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border-radius:14px;padding:10px 12px;margin-top:12px;font-size:14.5px;line-height:1.6}
+.act i{font-style:normal;color:var(--acc);flex:none}
+.today .btns{display:flex;gap:8px;margin-top:12px}
+.today .btns button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 6px;font-size:14px}
+.today .btns .dn{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.today .btns .dn.on{background:var(--card);color:var(--acc)}
+.today .btns .sb.on{color:var(--star);border-color:var(--star)}
+.empty{text-align:center;padding:26px 12px;color:var(--sub);line-height:1.8}
+
+.add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:1.5px dashed var(--line);background:none;border-radius:16px;padding:13px;color:var(--acc);font-size:15px}
+
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font-size:13px}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+
+/* 收藏列表 */
+.it{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.it .tx{white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;line-height:1.7}
+.it .tx mark{background:var(--soft);color:inherit;border-radius:3px}
+.it .ac{font-size:13.5px;color:var(--acc);margin-top:4px;overflow-wrap:anywhere}
+.it .ft{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--sub)}
+.tag{display:inline-block;font-size:12px;border-radius:999px;padding:0 9px;line-height:1.8;background:var(--soft);color:var(--acc);white-space:nowrap}
+.st{color:var(--star)}
+
+/* 視窗 */
+#sheet{position:fixed;inset:0;z-index:50;display:none}
+#sheet.on{display:block}
+#sheet .bk{position:absolute;inset:0;background:rgba(58,54,49,.3)}
+#sheet .pn{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+#sheet h3{margin:0 0 12px;font-size:18px}
+#sheet .back{position:sticky;top:-16px;z-index:2;margin:-16px -16px 6px;padding:12px 16px 6px;background:var(--bg);display:flex;justify-content:space-between;align-items:center}
+#sheet .back button{border:0;background:none;color:var(--acc);font-size:16px;padding:4px 0}
+.fl{display:block;margin-bottom:12px}.fl>span{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+.fl>span small{font-size:12px;opacity:.85}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px}
+.pick button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.starb{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:14px}
+.starb.on{border-color:var(--star);color:var(--star)}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px}.stat small{color:var(--sub);font-size:12px}
+.steps{margin:6px 0 0;padding-left:20px;line-height:1.9;font-size:14px}
+.steps b{color:var(--acc)}
+.url{display:flex;gap:6px;margin-top:8px}.url input{font-size:13px;color:var(--sub)}
+
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:12px;padding:9px 14px;font-size:14px;display:none;align-items:center;gap:12px;max-width:92vw}
+#toast.on{display:flex}
+#toast button{border:0;background:none;color:var(--soft);font-weight:700;padding:0;white-space:nowrap}
+</style>
+<link rel="stylesheet" href="look.css">
+<script src="look.js"></script>
+<script src="wisdom-pick.js"></script>
+</head>
+<body>
+<div id="auth" data-title="生活智慧" data-only="admin"></div>
+<div id="app"></div><div id="sheet"></div><div id="toast"></div>
+<input type="file" id="impf" accept="application/json,.json" style="display:none">
+<script type="module" src="auth.js"></script>
+<script type="text/plain" id="app-src">
+const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const nid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const arr=a=>Array.isArray(a)?a:[];
+const KEY='wisdom-v1',KT='wisdom-t';
+const PAGE=location.href.split('#')[0].split('?')[0];
+
+// ---------- 日期 ----------
+const z=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());
+const today=()=>ymd(new Date());
+const isD=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+const WK='日一二三四五六';
+const md=s=>{const p=s.split('-').map(Number),d=new Date(p[0],p[1]-1,p[2]);return (d.getMonth()+1)+'/'+d.getDate()+'（'+WK[d.getDay()]+'）'};
+
+// ---------- 資料 ----------
+// 一則：tx 內容、act 我可以做的事、src 出處、cat 分類、star 最喜歡、dn 做到的日期
+const DEF_CATS=['心態','人際','理財','健康','生活小撇步'];
+const fixEntry=e=>({id:String(e.id||nid()),tx:String(e.tx||''),act:String(e.act||''),src:String(e.src||''),cat:String(e.cat||''),star:!!e.star,dn:[...new Set(arr(e.dn).filter(isD))].sort(),c:+e.c||Date.now(),u:+e.u||Date.now()});
+function fix(o){
+ if(!o||!Array.isArray(o.es))throw new Error('bad');
+ const cats=[...new Set(arr(o.cats).map(x=>String(x).trim()).filter(Boolean))];
+ return {cats:cats.length?cats:DEF_CATS.slice(),es:o.es.filter(e=>e&&String(e.tx||'').trim()).map(fixEntry)};
+}
+let S=null,T=0;
+try{S=fix(JSON.parse(localStorage.getItem(KEY)));T=+localStorage.getItem(KT)||0}catch(e){S=null}
+if(!S){S={cats:DEF_CATS.slice(),es:[]};T=0}
+let F='all',Q='';
+
+// ---------- 儲存：先存手機，再存到自己的私人雲端（data/users/{uid}/wisdom，只有自己看得到）----------
+const CL={ref:null,tm:0,busy:false,again:false,dirty:false,pending:null,st:''};
+function status(t){CL.st=t;const s=$('st');if(s)s.textContent=stLine()}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KT,String(T))}catch(e){}}
+function commit(){T=Date.now();saveLocal();render();CL.dirty=true;status('同步中…');clearTimeout(CL.tm);CL.tm=setTimeout(cloudPush,700)}
+async function cloudPush(){
+ if(!CL.ref){status(CL.st.startsWith('⚠︎')?CL.st:'⚠︎ 沒有連到雲端，資料只存在這支手機');return}
+ if(CL.busy){CL.again=true;return}
+ CL.busy=true;CL.dirty=false;
+ try{await CL.ref.set({j:JSON.stringify(S),t:T});status('✓ 已同步')}
+ catch(e){CL.dirty=true;status('⚠︎ 還沒同步，變更先存在這支手機，連上網路會再試')}
+ CL.busy=false;
+ if(CL.again){CL.again=false;cloudPush()}
+}
+const busyUI=()=>$('sheet').classList.contains('on');
+function onCloud(d){
+ if(!d){if(!T)T=Date.now();CL.dirty=true;return cloudPush()}
+ const ct=+d.t||0;
+ if(ct>T){
+  if(CL.dirty||CL.busy)return;
+  if(busyUI()){CL.pending=d;return}
+  try{S=fix(JSON.parse(d.j))}catch(e){return}
+  T=ct;saveLocal();render();
+ }else if(ct<T&&!CL.busy){CL.dirty=true;return cloudPush()}
+ if(!CL.dirty)status('✓ 已同步');
+}
+function applyPending(){if(CL.pending&&!busyUI()){const d=CL.pending;CL.pending=null;onCloud(d)}}
+async function cloudInit(){
+ try{
+  const db=await claude.use('db'),us=await claude.use('user'),uid=us&&await us.id();
+  if(!db||!uid)return status('⚠︎ 沒有連到雲端（請重新登入），資料只存在這支手機');
+  CL.ref=db.collection('data/users/'+uid).doc('wisdom');
+  status('連線中…');
+  onCloud(await CL.ref.get());
+ }catch(e){status('⚠︎ 無法連線，先顯示這支手機上的資料')}
+}
+addEventListener('online',()=>{if(CL.dirty)cloudPush()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!CL.ref)return;CL.ref.get().then(onCloud).catch(()=>{});render()});
+
+// 每次變更都可以「復原」
+function op(fn,msg){const prev=JSON.stringify(S);fn();commit();if(msg)toast(msg,()=>{S=fix(JSON.parse(prev));commit();toast('已復原')})}
+let TT=0;
+function toast(msg,undo){
+ const t=$('toast');t.innerHTML=E(msg)+(undo?'<button>復原</button>':'');t.classList.add('on');
+ if(undo)t.querySelector('button').onclick=()=>{t.classList.remove('on');undo()};
+ clearTimeout(TT);TT=setTimeout(()=>t.classList.remove('on'),undo?5000:2200);
+}
+async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
+
+// ---------- 統計 ----------
+const doneN=()=>S.es.reduce((n,e)=>n+e.dn.length,0);
+function stLine(){const n=S.es.length,d=doneN();return (n?n+' 則':'還沒有收藏')+(d?' · 做到 '+d+' 次':'')+(CL.st?' · '+CL.st:'')}
+const sortEs=xs=>xs.slice().sort((a,b)=>b.c-a.c);
+
+// ---------- 畫面 ----------
+function hl(s){
+ const t=E(s);if(!Q)return t;
+ const q=E(Q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ return t.replace(new RegExp(q,'gi'),m=>'<mark>'+m+'</mark>');
+}
+function todayHTML(){
+ const td=today(),e=wisdomPick(S.es,td);
+ if(!e)return `<div class="today"><div class="lb"><span>今天的一則</span></div><div class="empty">還沒有收藏任何智慧。<br>看到喜歡的句子，按下面「＋ 記下一則」收起來，<br>這裡每天會挑一則提醒你。</div></div>`;
+ const did=e.dn.includes(td);
+ return `<div class="today" id="today"><div class="lb"><span>今天的一則・${E(md(td))}</span>${e.cat?`<span class="tag">${E(e.cat)}</span>`:''}</div>
+  <div class="q">${E(e.tx)}</div>${e.src?`<div class="src">— ${E(e.src)}</div>`:''}
+  ${e.act?`<div class="act"><i>→</i><span><b>今天可以做：</b>${E(e.act)}</span></div>`:''}
+  <div class="btns"><button class="dn${did?' on':''}" data-done="${E(e.id)}">${did?'✓ 今天做到了':'今天做到了'}</button><button class="sb${e.star?' on':''}" data-star="${E(e.id)}">${e.star?'★ 最喜歡':'☆ 最喜歡'}</button>${S.es.length>1?'<button id="next">換一則</button>':''}</div></div>`;
+}
+function render(){
+ if(busyUI())return;
+ const cnt=c=>S.es.filter(e=>e.cat===c).length;
+ let h=`<div class="top"><div><a class="home" href="./">‹ 首頁</a><h1>生活智慧</h1></div><button class="more" id="set" aria-label="設定">⋯</button></div><div id="st">${E(stLine())}</div>`;
+ h+=todayHTML();
+ h+=`<button class="add" id="add">＋ 記下一則</button>`;
+ if(S.es.length){
+  const stars=S.es.filter(e=>e.star).length,other=S.es.filter(e=>!e.cat||!S.cats.includes(e.cat)).length;
+  h+=`<h2>我的收藏</h2><div class="chips"><button data-f="all" class="${F==='all'?'on':''}">全部 ${S.es.length}</button>${stars?`<button data-f="star" class="${F==='star'?'on':''}">★ 最喜歡 ${stars}</button>`:''}${S.cats.map(c=>`<button data-f="c:${E(c)}" class="${F==='c:'+c?'on':''}">${E(c)} ${cnt(c)}</button>`).join('')}${other?`<button data-f="none" class="${F==='none'?'on':''}">未分類 ${other}</button>`:''}</div>`;
+  h+=`<input id="q" type="search" placeholder="搜尋內容、出處、可以做的事" value="${E(Q)}" style="margin-bottom:8px"><div id="ls"></div>`;
+ }
+ const app=$('app');app.innerHTML=h;
+ $('set').onclick=settings;
+ $('add').onclick=()=>edit(null);
+ app.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>toggleDone(b.dataset.done));
+ app.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{const e=S.es.find(x=>x.id===b.dataset.star);if(e)op(()=>{e.star=!e.star;e.u=Date.now()},e.star?'已取消最喜歡':'已加入最喜歡，會比較常出現')});
+ const nx=$('next');if(nx)nx.onclick=()=>{wisdomSkip(today());render()};
+ app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{F=b.dataset.f;render()});
+ const q=$('q');
+ if(q){const go=()=>{Q=q.value.trim();list()};q.oninput=e=>{if(!e.isComposing)go()};q.addEventListener('compositionend',go);list()}
+}
+function list(){
+ let xs=S.es;
+ if(F==='star')xs=xs.filter(e=>e.star);
+ else if(F==='none')xs=xs.filter(e=>!e.cat||!S.cats.includes(e.cat));
+ else if(F.startsWith('c:'))xs=xs.filter(e=>e.cat===F.slice(2));
+ if(Q){const q=Q.toLowerCase();xs=xs.filter(e=>[e.tx,e.act,e.src,e.cat].some(s=>s.toLowerCase().includes(q)))}
+ xs=sortEs(xs);
+ const ls=$('ls');
+ ls.innerHTML=xs.length?xs.map(e=>`<button class="it" data-e="${E(e.id)}"><div class="tx">${hl(e.tx)}</div>${e.act?`<div class="ac">→ ${hl(e.act)}</div>`:''}<div class="ft">${e.star?'<span class="st">★</span>':''}${e.cat?`<span class="tag">${E(e.cat)}</span>`:''}${e.src?`<span>${hl(e.src)}</span>`:''}${e.dn.length?`<span style="margin-left:auto">做到 ${e.dn.length} 次</span>`:''}</div></button>`).join(''):'<div class="empty">沒有符合的收藏</div>';
+ ls.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>edit(b.dataset.e));
+}
+function toggleDone(id){
+ const e=S.es.find(x=>x.id===id),td=today();if(!e)return;
+ const did=e.dn.includes(td);
+ op(()=>{e.dn=did?e.dn.filter(d=>d!==td):[...e.dn,td].sort();e.u=Date.now()},did?'已取消今天的紀錄':'太棒了！這則做到 '+(e.dn.length+1)+' 次');
+}
+
+// ---------- 彈出視窗 ----------
+function sheet(html,bind){
+ const s=$('sheet');
+ if(!s.classList.contains('on'))try{history.pushState({sheet:1},'',location.href)}catch(e){}
+ s.innerHTML=`<div class="bk"></div><div class="pn"><div class="back"><button data-x>‹ 返回</button></div>${html}</div>`;s.classList.add('on');
+ s.querySelector('.bk').onclick=closeSheet;
+ s.querySelectorAll('[data-x]').forEach(b=>b.onclick=closeSheet);
+ if(bind)bind(s.querySelector('.pn'));
+}
+function hideSheet(){const s=$('sheet');if(!s.classList.contains('on'))return;s.classList.remove('on');s.innerHTML='';applyPending();render()}
+function closeSheet(){if(history.state&&history.state.sheet)history.back();else hideSheet()}
+addEventListener('popstate',hideSheet);
+
+// ---------- 記一則／改一則 ----------
+function edit(id){
+ const old=id?S.es.find(e=>e.id===id):null;if(id&&!old)return;
+ const e=old?{...old,dn:old.dn.slice()}:{id:nid(),tx:'',act:'',src:'',cat:'',star:false,dn:[]};
+ const draw=p=>{
+  const cats=[...new Set([...S.cats,...(e.cat?[e.cat]:[])])];
+  p.querySelector('#cts').innerHTML=cats.map(c=>`<button data-c="${E(c)}" class="${e.cat===c?'on':''}">${E(c)}</button>`).join('');
+  p.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{e.cat=e.cat===b.dataset.c?'':b.dataset.c;draw(p)});
+  const sb=p.querySelector('#sb');sb.className='starb'+(e.star?' on':'');sb.textContent=e.star?'★ 最喜歡':'☆ 最喜歡';
+ };
+ sheet(`<h3>${old?'這一則':'記下一則'}</h3>
+  <label class="fl"><span>看到了什麼</span><textarea id="tx" placeholder="把句子、道理、小撇步貼在這裡">${E(e.tx)}</textarea></label>
+  <label class="fl"><span>我可以做的事 <small>（把道理變成一個小行動，提醒時會顯示）</small></span><input id="act" value="${E(e.act)}" placeholder="例如：睡前寫下三件感謝的事"></label>
+  <label class="fl"><span>出處 <small>（哪本書、哪個人、哪支影片）</small></span><input id="src" value="${E(e.src)}" placeholder="可以不填"></label>
+  <div class="fl"><span>分類</span><div class="pick" id="cts"></div></div>
+  <div class="row" style="justify-content:space-between;margin-top:4px"><button class="starb" id="sb"></button>${old?'<button class="bt bad" id="del">刪除</button>':''}</div>
+  ${old&&old.dn.length?`<p class="sub">做到 ${old.dn.length} 次，最近一次：${E(md(old.dn[old.dn.length-1]))}</p>`:''}
+  <button class="go" id="ok" style="width:100%;margin-top:14px">${old?'儲存':'收下來'}</button>`,p=>{
+  draw(p);
+  const tx=p.querySelector('#tx');
+  p.querySelector('#sb').onclick=()=>{e.star=!e.star;draw(p)};
+  p.querySelector('#ok').onclick=()=>{
+   e.tx=tx.value.trim();e.act=p.querySelector('#act').value.trim();e.src=p.querySelector('#src').value.trim();
+   if(!e.tx){toast('還沒寫內容喔');tx.focus();return}
+   const n=fixEntry({...e,c:old?old.c:Date.now(),u:Date.now()});
+   closeSheet();
+   op(()=>{if(old)S.es[S.es.findIndex(x=>x.id===n.id)]=n;else S.es.push(n)},old?'已更新':'已收下這一則');
+  };
+  const del=p.querySelector('#del');
+  if(del)del.onclick=()=>{if(!confirm('確定刪除這一則？'))return;closeSheet();op(()=>{S.es=S.es.filter(x=>x.id!==old.id)},'已刪除')};
+  if(!old)setTimeout(()=>tx.focus(),250);
+ });
+}
+
+// ---------- 設定：提醒、分類、統計、備份 ----------
+function settings(){
+ const active=S.es.filter(e=>e.dn.length).length;
+ sheet(`<h3>設定</h3>
+  <div class="stat"><div><b>${S.es.length}</b><small>則收藏</small></div><div><b>${doneN()}</b><small>次做到</small></div><div><b>${active}</b><small>則實踐過</small></div></div>
+  <h2>每天提醒我（iPhone 捷徑）</h2>
+  <div class="card"><div class="sub">設定一次就好：每天時間到，iPhone 會跳出通知，點一下就打開「今天的一則」。</div>
+  <ol class="steps"><li>打開 iPhone 內建的 <b>「捷徑」</b> App，點下方 <b>「自動化」</b></li>
+  <li>點右上角 <b>＋</b> → 選 <b>「特定時間」</b></li>
+  <li>時間選 <b>早上 8:00</b>（想要的時間都可以）、重複選 <b>「每天」</b></li>
+  <li>選 <b>「執行前詢問」</b>（時間到會跳通知，點了才打開），按 <b>「下一步」</b></li>
+  <li>點 <b>「新增空白自動化」</b> → <b>「新增動作」</b> → 搜尋 <b>「打開 URL」</b> 加進來</li>
+  <li>把下面的網址貼到 URL 欄位，按 <b>「完成」</b></li></ol>
+  <div class="url"><input id="u" readonly value="${E(PAGE)}"><button class="bt" id="cu" style="flex:none">複製</button></div>
+  <div class="sub" style="margin-top:8px">第一次從通知打開時，Safari 可能要再登入一次，之後就不用了。</div></div>
+  <h2>分類</h2>
+  <label class="fl"><input id="cats" value="${E(S.cats.join('、'))}" placeholder="用頓號分開，例如：心態、人際、理財"></label>
+  <div class="row"><span class="sub">改名字的話，原本分類裡的收藏也會一起改。</span><button class="go" id="sv" style="margin-left:auto">儲存分類</button></div>
+  <h2>備份</h2>
+  <div class="row"><button class="bt" id="exp">下載備份檔</button><button class="bt" id="imp">從備份檔還原</button></div>
+  <p class="sub">生活智慧只有自己看得到，存在自己的私人雲端，手機和電腦會同步。</p>`,p=>{
+  p.querySelector('#cu').onclick=async()=>{if(await copy(PAGE))toast('已複製網址，貼到捷徑的 URL 欄位');else{const u=p.querySelector('#u');u.select()}};
+  p.querySelector('#sv').onclick=()=>{
+   const nw=[...new Set(p.querySelector('#cats').value.split(/[、,，\n]+/).map(s=>s.trim()).filter(Boolean))];
+   if(!nw.length)return toast('至少要留一個分類');
+   // 同一個位置的分類改了名字：收藏跟著改
+   const ren={};S.cats.forEach((c,i)=>{if(nw[i]&&nw[i]!==c&&!nw.includes(c)&&!S.cats.includes(nw[i]))ren[c]=nw[i]});
+   closeSheet();op(()=>{S.cats=nw;S.es.forEach(e=>{if(ren[e.cat])e.cat=ren[e.cat]})},'已儲存分類');
+  };
+  p.querySelector('#exp').onclick=()=>{
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+   a.download='生活智慧備份-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  p.querySelector('#imp').onclick=()=>$('impf').click();
+ });
+}
+$('impf').onchange=async ev=>{
+ const f=ev.target.files[0];ev.target.value='';if(!f)return;
+ let o;try{o=fix(JSON.parse(await f.text()))}catch(e){return toast('這個檔案不是生活智慧的備份檔')}
+ const have=new Set(S.es.map(e=>e.id)),add=o.es.filter(e=>!have.has(e.id));
+ if(!confirm('備份檔有 '+o.es.length+' 則，其中 '+add.length+' 則是這裡沒有的，要加進來嗎？（不會刪掉現在的收藏）'))return;
+ closeSheet();op(()=>{S.es.push(...add);S.cats=[...new Set([...S.cats,...o.cats])]},'加入了 '+add.length+' 則');
+};
+
+render();
+cloudInit();
+</script>
+</body>
+</html>
