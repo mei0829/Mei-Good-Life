@@ -111,6 +111,15 @@ body.dragging{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .cd.has{background:color-mix(in srgb,var(--amber) 16%,transparent);font-weight:700}.cd.has.wexp{background:var(--line);color:var(--sub)}.cd.has:not(.wsoon):not(.wexp){background:color-mix(in srgb,var(--acc) 16%,transparent)}
 .cd i{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);font-style:normal;font-size:10px;min-width:6px;height:6px;line-height:6px;border-radius:3px;background:currentColor}
 .wr{width:100%;text-align:left}.wd{flex:none;text-align:right;font-size:14px}.wd small{display:block;font-weight:400;font-size:11px}
+.exp{--bg:#F2EFE9;--card:#fff;--ink:#2B2A27;--sub:#7A766E;--line:#E2DDD3;--acc:#5E7A6A;--on:#fff;--ok:#3F8A5F;--bad:#C94A4A;--amber:#B07800;
+ --sage-h:#E3E9DF;--sage-c:#F4F6F1;--sage-k:#C3CFBC;--blue-h:#E1E7EF;--blue-c:#F1F4F8;--blue-k:#C2CEDD;--sand-h:#F0E7DA;--sand-c:#FAF5EE;--sand-k:#DCCBB3;
+ --rose-h:#F3E2E1;--rose-c:#FBF3F2;--rose-k:#E2C2BF;--lilac-h:#E9E3F0;--lilac-c:#F6F3F9;--lilac-k:#CFC3DE;--gray-h:#E7E6E3;--gray-c:#F6F5F3;--gray-k:#CDCAC4}
+.exp{color:var(--ink);font-family:inherit}.exp .board{overflow:visible}
+.exp .lay .cl,.exp .lay .it{display:block;overflow:visible}
+.exh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 14px}.exh b{font-size:26px}.exh span{font-size:14px;color:var(--sub)}
+.cnt{font-size:12px;color:var(--sub);text-align:center;margin-top:2px}
+.rh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 2px 8px}.rh h2{margin:0}
+.rh .bt{padding:4px 10px;font-size:13px}
 #sheet{position:fixed;inset:0;z-index:50;display:none}
 #sheet.on{display:block}
 #sheet .bk{position:absolute;inset:0;background:rgba(0,0,0,.35)}
@@ -332,7 +341,7 @@ function shell(){
  $('app').innerHTML=`<div class="top"><div><a class="home" href="./">‹ 首頁</a><h1>我的櫃子</h1></div><div class="row"><button class="bt" data-a="newcab">＋ 櫃子</button><button class="bt" data-a="wty">保固</button><button class="bt" data-a="set" aria-label="設定">⋯</button></div></div>
  <div id="st"></div>
  <div class="srch">${ICON_S}<input id="q" type="search" placeholder="找東西，例如：印章、樂譜" autocomplete="off"></div>
- ${tip?'<div class="tip" id="tip"><span>點一下格子可以新增東西。<b>按住東西</b>拖到別格就能換位置；按住格子的<b>名稱</b>拖到別格，兩格會整格交換；按住<b>櫃子名稱</b>可以左右換位置。</span><button data-a="tipx" aria-label="關閉">×</button></div>':''}
+ ${tip?'<div class="tip" id="tip"><span>點一下格子可以看、新增裡面的東西；要搬到別格，點那樣東西改「放在哪裡」。按住格子的<b>名稱</b>拖到別格，兩格會整格交換；按住<b>櫃子名稱</b>可以左右換位置。</span><button data-a="tipx" aria-label="關閉">×</button></div>':''}
  <div id="res"></div><div id="wbar"></div><div class="rooms" id="rooms"></div><div id="board"></div><div id="sizebar"></div>`;
  $('q').addEventListener('input',render);
 }
@@ -357,7 +366,7 @@ function render(){
  rooms.forEach(r=>{
   const cs=S.cabs.filter(c=>c.room===r.id);
   if(multi&&!cs.length)return;
-  if(multi)h+=`<h2>${E(r.name)}</h2>`;else h+='<div style="height:10px"></div>';
+  h+=`<div class="rh">${multi?`<h2>${E(r.name)}</h2>`:'<span></span>'}${cs.length?`<button class="bt" data-a="img" data-id="${r.id}">下載圖片</button>`:''}</div>`;
   if(!cs.length){h+=`<div class="empty">「${E(r.name)}」還沒有櫃子<br><br><button class="go" data-a="newcab">＋ 新增櫃子</button></div>`;return}
   h+=`<div class="board" style="grid-template-columns:${cs.map(c=>`minmax(${cabMin(c)}px,${cabFr(c)}fr)`).join(' ')}">`+cs.map(c=>
    `<section class="cab c-${c.color}${SIZE===c.id?' sizing':''}" data-cab="${c.id}"><button class="ch" data-a="cab" data-drag="cab" data-id="${c.id}"><b>${E(c.name)}</b><span>${E(c.sub)}</span></button>
@@ -372,7 +381,13 @@ function render(){
 }
 function cellHTML(c,i,m){
  const x=c.cells[i],k=c.id+':'+i,cls=m?(m.cells.has(k)?' hit':' dim'):'';
- return `<div class="cell${cls}${SEL.has(k)?' sel':''}" data-cell="${k}"><div class="cl" data-drag="cell"><i>${i+1}</i>${E(x.l)}</div><div class="its">${x.it.map(t=>`<span class="it${m&&m.hits.has(t.id)?' hit':''}${wtyCls(t.wty)}" data-drag="it" data-it="${t.id}">${E(t.n)}</span>`).join('')}</div></div>`;
+ return `<div class="cell${cls}${SEL.has(k)?' sel':''}" data-cell="${k}"><div class="cl" data-drag="cell"><i>${i+1}</i>${E(x.l)}</div>${itemsHTML(x,m)}</div>`;
+}
+// 格子裡的東西：設定成「只顯示格子名稱」時，只寫「幾樣」，搜尋時只列出找到的東西；下載圖片時全部列出
+function itemsHTML(x,m){
+ const show=SHOWIT||EXP,list=show?x.it:m?x.it.filter(t=>m.hits.has(t.id)):[];
+ const rest=x.it.length-list.length,warn=!show&&x.it.some(t=>wtyCls(t.wty)===' wsoon');
+ return `<div class="its">${list.map(t=>`<span class="it${m&&m.hits.has(t.id)?' hit':''}${wtyCls(t.wty)}" data-drag="it" data-it="${t.id}">${E(t.n)}</span>`).join('')}</div>${rest?`<div class="cnt${warn?' wsoon':''}">${list.length?'還有 ':''}${rest} 樣</div>`:''}`;
 }
 function vunits(n){return isLeaf(n)?1:n.d==='v'?n.k.reduce((a,x)=>a+vunits(x),0):Math.max(...n.k.map(vunits))}
 // 用 grid 平均分配：同一排的格子一樣寬、上下對齊；高度照層數分配
@@ -394,6 +409,7 @@ function cellsHTML(c,m){
 const cabMin=c=>c.layout?Math.max(100,units(c.layout)*58):c.cols*100,cabFr=c=>c.layout?Math.max(1,units(c.layout)/2):c.cols;
 
 // ---------- 調整格子大小：拖曳格子間的綠色線條 ----------
+let SHOWIT=false,EXP=false;try{SHOWIT=localStorage.getItem('cab-showit')==='1'}catch(e){}
 let SIZE='',sizing=null;const SEL=new Set();
 function placeHandles(){
  const bar=$('sizebar'),sec=SIZE&&document.querySelector(`.cab[data-cab="${SIZE}"]`);
@@ -769,11 +785,43 @@ function roomClearSheet(id){
   p.querySelector('#rcd').onclick=()=>{if(!confirm('確定刪掉「'+r.name+'」的 '+cs.length+' 個櫃子？'))return;op(()=>{S.cabs=S.cabs.filter(c=>c.room!==id)},'已刪掉「'+r.name+'」的櫃子');closeSheet()};
  });
 }
+// 下載一個地點的圖片：所有櫃子、每一格的名稱和裡面的東西
+async function roomImage(id){
+ const r=S.rooms.find(x=>x.id===id),cs=S.cabs.filter(c=>c.room===id);if(!cs.length)return;
+ toast('製作圖片中…');
+ let box;
+ try{
+  if(!window.html2canvas)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+  EXP=true;
+  const k=cs.reduce((a,c)=>a+cabFill(c).k,0),w=Math.max(720,cs.reduce((a,c)=>a+Math.max(cabMin(c)*1.7,180)+8,40));
+  box=document.createElement('div');box.className='exp';
+  box.style.cssText=`position:fixed;left:-30000px;top:0;width:${w}px;padding:24px;background:var(--bg)`;
+  box.innerHTML=`<div class="exh"><b>${E(r.name)}</b><span>${E(CL.fam?CL.fam.name+' · ':'')}${isoD(new Date())} · ${cs.length} 個櫃子 · ${k} 樣東西</span></div>
+   <div class="board" style="grid-template-columns:${cs.map(c=>`minmax(0,${cabFr(c)}fr)`).join(' ')}">${cs.map(c=>`<section class="cab c-${c.color}"><div class="ch"><b>${E(c.name)}</b><span>${E(c.sub)}</span></div>${cellsHTML(c,null)}</section>`).join('')}</div>`;
+  document.body.appendChild(box);
+  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  const canvas=await html2canvas(box,{scale:2,backgroundColor:null,logging:false});
+  const url=canvas.toDataURL('image/png'),name=r.name+'-'+isoD(new Date())+'.png';
+  sheet(`<h3>${E(r.name)} 的圖片</h3>
+   <div class="sub" style="margin-bottom:8px">iPhone 可以<b>長按圖片</b>→「加入照片」，或按下面的按鈕分享、儲存。</div>
+   <img src="${url}" alt="${E(r.name)}" style="width:100%;border-radius:12px;border:1px solid var(--line);margin-bottom:12px">
+   <div class="foot"><button class="bt" id="imgsv">分享／儲存圖片</button><button class="go" data-x>完成</button></div>`,p=>{
+   p.querySelector('#imgsv').onclick=async()=>{
+    const blob=await (await fetch(url)).blob(),file=new File([blob],name,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:r.name})}catch(e){}return}
+    const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+   };
+  });
+  $('toast').classList.remove('on');
+ }catch(e){alert('圖片做不出來，請確認網路後再試一次。')}
+ finally{EXP=false;if(box)box.remove()}
+}
 function setSheet(){
  sheet(`<h3>設定</h3>
   <div class="sub" style="margin-bottom:6px">風格</div>
   <div class="row" style="margin-bottom:14px"><button class="bt" onclick="MGL_LOOK.open()">換主色和主題圖案</button></div>
   ${famHTML()}
+  <label class="li" style="margin-bottom:14px;cursor:pointer"><span>格子裡直接顯示東西<small>關掉的話只顯示格子名稱，點格子才看到裡面有什麼（這支手機的設定）</small></span><input type="checkbox" id="showit" ${SHOWIT?'checked':''} style="width:22px;height:22px;flex:none"></label>
   <div class="sub" style="margin-bottom:6px">地點（例如：書房、客廳、主臥）· 按住 ≡ 上下拖曳可以排順序</div>
   <div id="rl">${S.rooms.map(r=>`<div class="li" data-id="${r.id}"><span class="hd" data-h aria-label="拖曳排序">≡</span><span><input data-rn="${r.id}" value="${E(r.name)}" style="border:0;padding:4px 0;background:none"></span><small class="sub">${S.cabs.filter(c=>c.room===r.id).length} 個櫃子</small>${S.cabs.some(c=>c.room===r.id)?`<button data-rc="${r.id}" style="color:var(--bad)">清空</button>`:''}<button data-rd="${r.id}" aria-label="刪除地點">✕</button></div>`).join('')}</div>
   <div class="add"><input id="rn" placeholder="新增地點"><button class="go" id="rnb">加入</button></div>
@@ -785,6 +833,7 @@ function setSheet(){
   <div class="row" style="margin-bottom:14px"><button class="bt bad" id="wipe">全部清空，重新開始</button><span class="sub">地點會留著</span></div>
   <div class="foot">${window.fbLogout?'<button class="bt" id="lo">登出</button>':'<span></span>'}<button class="go" data-x>完成</button></div>`,p=>{
   famBind(p);
+  p.querySelector('#showit').onchange=e=>{SHOWIT=e.target.checked;try{localStorage.setItem('cab-showit',SHOWIT?'1':'0')}catch(x){}render()};
   sortable(p.querySelector('#rl'),ids=>{if(ids.join()!==S.rooms.map(r=>r.id).join())op(()=>{S.rooms=ids.map(id=>S.rooms.find(r=>r.id===id))})});
   p.querySelectorAll('[data-rn]').forEach(i=>i.onchange=()=>{const r=S.rooms.find(x=>x.id===i.dataset.rn),n=i.value.trim();if(n&&r.name!==n)op(()=>{r.name=n})});
   p.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>roomClearSheet(b.dataset.rc));
@@ -828,6 +877,7 @@ function onClick(e){
   if(a==='newcab')return cabSheet(null);
   if(a==='cab')return cabSheet(b.dataset.id);
   if(a==='set')return setSheet();
+  if(a==='img')return roomImage(b.dataset.id);
   if(a==='wty')return wtySheet();
   if(a==='room'){$('q').value='';return setRoom(b.dataset.id)}
   if(a==='addroom'){const n=(prompt('新增地點名稱（例如：客廳）')||'').trim();if(n){const id=nid();op(()=>S.rooms.push({id,name:n}));setRoom(id)}return}
